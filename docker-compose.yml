@@ -1,0 +1,93 @@
+version: "3.8"
+
+services:
+  # ==========================================
+  # 1. TMS SaaS Backend Server (API & Cron)
+  # ==========================================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: tms_backend
+    restart: unless-stopped
+    ports:
+      - "5001:5001"
+    environment:
+      - NODE_ENV=production
+      - PORT=5001
+      - MONGO_URI=${MONGO_URI}
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_EXPIRE=${JWT_EXPIRE:-30d}
+      - CLIENT_URL=${CLIENT_URL:-http://localhost}
+    volumes:
+      - tms_uploads:/app/uploads
+    networks:
+      - tms_net
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:5001/api/v1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  # ==========================================
+  # 2. TMS SaaS Frontend Server (Next.js 14)
+  # ==========================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: tms_frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-/api/v1}
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - tms_net
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  # ==========================================
+  # 3. High-Performance Nginx Reverse Proxy
+  # ==========================================
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: tms_nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - tms_uploads:/var/www/uploads:ro
+      - certbot_conf:/etc/letsencrypt:ro
+      - certbot_www:/var/www/certbot:ro
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - tms_net
+
+volumes:
+  tms_uploads:
+    name: tms_uploads_data
+  certbot_conf:
+    name: tms_certbot_conf
+  certbot_www:
+    name: tms_certbot_www
+
+networks:
+  tms_net:
+    name: tms_saas_network
+    driver: bridge
+
