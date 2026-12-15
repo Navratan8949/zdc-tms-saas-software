@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useDispatch, useSelector } from "react-redux";
-import { AdminPageHeader } from "@/components/admin/page-header";
+import { DashboardHero } from "@/components/admin/dashboard-hero";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -265,70 +265,69 @@ export default function AdminSubscriptionPage() {
     },
   ];
 
+  const endDate =
+    company.plan === "TRIAL"
+      ? company.trialEndsAt
+      : company.subscriptionEndsAt || company.trialEndsAt;
+  const daysRemaining = endDate
+    ? Math.ceil((new Date(endDate).getTime() - Date.now()) / 86400000)
+    : null;
+  const activePlanDisplay = formatPlanLabel(company.plan);
+
   return (
     <div className="space-y-6">
-      <AdminPageHeader
-        title="Subscription, Plan & Quotas"
-        description="Monitor your live resource quota consumption, pay online via Razorpay to activate plans, and download SaaS GST Tax Invoices."
-        icon={CreditCard}
-      />
-
-      {/* Active Plan Banner */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center rounded-full bg-blue-50 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-blue-700">
-              {company.plan || "BASIC"} PLAN
-              {formatPlanLabel(company.plan)}
-            </span>
-            <span className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-700">
-              {company.status || "ACTIVE"}
-            </span>
-            {company.plan === "TRIAL" && company.trialEndsAt && (
-              <span className="inline-flex items-center rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-bold text-rose-700">
-                {(() => {
-                  const days = Math.ceil(
-                    (new Date(company.trialEndsAt).getTime() - Date.now()) /
-                      86400000,
-                  );
-                  return days > 0
-                    ? `${days} days left (Ends ${new Date(company.trialEndsAt).toLocaleDateString("en-IN")})`
-                    : "Trial Expired — Please Upgrade";
-                })()}
-              </span>
-            )}
+      {/* Executive Active Plan Hero */}
+      <DashboardHero
+        badge={`CURRENT PLAN: ${activePlanDisplay} • ${company.status || "ACTIVE"}`}
+        title={company.name || "Subscription, Plan & Quotas"}
+        subtitle={
+          endDate
+            ? daysRemaining > 0
+              ? `Active until ${new Date(endDate).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })} (${daysRemaining} days left) • ${activeModulesCount} of ${AVAILABLE_TMS_MODULES.length} SaaS modules enabled.`
+              : `Plan expired on ${new Date(endDate).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })} — Renew below via Razorpay.`
+            : `Monitor live resource quota consumption, pay online via Razorpay, and download 18% GST Tax Invoices.`
+        }
+        icon={ShieldCheck}
+        theme="navy"
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                setInspectPlan({
+                  name: `${activePlanDisplay} (${company.plan || "ACTIVE"})`,
+                  planId: company.plan || "ACTIVE",
+                  enabledModules,
+                })
+              }
+              className="inline-flex items-center gap-1.5 rounded-xl bg-white hover:bg-slate-50 px-3.5 py-2 text-xs font-extrabold text-slate-900 shadow-sm transition cursor-pointer"
+            >
+              <Eye className="size-3.5 text-blue-600" />
+              View Active Features ({activeModulesCount})
+            </button>
           </div>
-          <h2 className="text-xl font-extrabold text-slate-900">
-            {company.name || "Your Transport Workspace"}
-          </h2>
-          <p className="text-xs text-slate-500">
-            {activeModulesCount} of {AVAILABLE_TMS_MODULES.length} SaaS modules
-            active for your organization.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-slate-600">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() =>
-              setInspectPlan({
-                name: `${company.plan || "ACTIVE"} Plan`,
-                planId: company.plan || "ACTIVE",
-                enabledModules,
-              })
-            }
-            className="h-8 rounded-xl text-xs font-bold border-slate-200"
-          >
-            <Eye className="size-3.5 mr-1.5 text-blue-600" />
-            View Active Features ({activeModulesCount})
-          </Button>
-          <span className="flex items-center gap-1.5">
-            <ShieldCheck className="size-4 text-emerald-600" />
-            Multi-Tenant Isolated Cloud
-          </span>
-        </div>
-      </div>
+        }
+        metrics={[
+          { label: "Active Plan", value: activePlanDisplay },
+          {
+            label: "Validity",
+            value:
+              daysRemaining !== null
+                ? daysRemaining > 0
+                  ? `${daysRemaining} Days Left`
+                  : "Expired"
+                : company.status || "ACTIVE",
+          },
+          {
+            label: "Active Modules",
+            value: `${activeModulesCount} / ${AVAILABLE_TMS_MODULES.length}`,
+          },
+          {
+            label: "GST Invoices",
+            value: `${data.saasInvoices.length} Paid`,
+          },
+        ]}
+      />
 
       {/* Live Quota Usage Bars */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -339,100 +338,142 @@ export default function AdminSubscriptionPage() {
           return (
             <div
               key={q.label}
-              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3"
+              className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs space-y-3"
             >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-600 flex items-center gap-2">
-                  <Icon className="size-4 text-slate-500" />
+              <div className={`absolute inset-x-0 top-0 h-1 ${pct >= 90 ? "bg-rose-600" : q.color} opacity-85`} />
+              <div className="flex items-center justify-between pt-0.5">
+                <span className="text-xs font-bold text-slate-700 flex items-center gap-2">
+                  <span className="flex size-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+                    <Icon className="size-4" />
+                  </span>
                   {q.label}
                 </span>
-                <span className="text-xs font-black font-mono text-slate-900 tabular-nums">
+                <span className="text-sm font-black font-mono text-slate-900 tabular-nums">
                   {loading ? "..." : `${q.used} / ${q.max}`}
                 </span>
               </div>
               <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
                 <div
-                  className={`h-full rounded-full ${pct >= 90 ? "bg-rose-600" : q.color} transition-all`}
+                  className={`h-full rounded-full ${pct >= 90 ? "bg-rose-600" : q.color} transition-all duration-500`}
                   style={{ width: `${pct}%` }}
                 />
               </div>
-              <p className="text-[11px] text-slate-500">
-                {pct}% of plan limit used
-              </p>
+              <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
+                <span>{pct}% of plan limit used</span>
+                <span className="font-bold text-slate-700">{Math.max(0, q.max - q.used)} remaining</span>
+              </div>
             </div>
           );
         })}
       </div>
 
       {/* Upgrade / Compare Plans */}
-      <div className="space-y-3">
+      <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-base font-extrabold text-slate-900">
-            Available SaaS Plans
-          </h3>
-          <span className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
+          <div>
+            <h3 className="text-base font-extrabold text-slate-900">
+              Available SaaS Plans &amp; Renewals
+            </h3>
+            <p className="text-xs text-slate-500">
+              Currently active: <strong className="text-blue-700">{activePlanDisplay}</strong> — Choose any duration below to renew or extend.
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[11px] font-bold text-emerald-700">
             <Lock className="size-3.5 text-emerald-600" />
-            Secured by Razorpay Checkout • 18% GST Tax Invoice generated
-            automatically
+            Secured by Razorpay Checkout • Instant 18% GST Invoice
           </span>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {data.availablePlans.map((p) => {
             const isCurrent = company.plan === p.planId;
             const isPaid = Number(p.pricePerMonth || 0) > 0;
+            const isPopular = p.planId === "12_MONTHS" || p.planId === "6_MONTHS";
             const durationText =
               p.planId === "12_MONTHS"
-                ? "/ 12 months (1 Year)"
+                ? "/ 1 Year"
                 : p.planId === "6_MONTHS"
-                  ? "/ 6 months"
+                  ? "/ 6 Months"
                   : p.planId === "3_MONTHS"
-                    ? "/ 3 months"
+                    ? "/ 3 Months"
                     : p.durationDays
-                      ? `/ ${p.durationDays} days`
+                      ? `/ ${p.durationDays} Days`
                       : "/mo";
             return (
               <div
                 key={p._id}
-                className={`rounded-2xl border p-5 bg-white shadow-sm flex flex-col justify-between ${
+                className={`relative overflow-hidden rounded-2xl border p-5 bg-white shadow-xs flex flex-col justify-between transition-all hover:-translate-y-0.5 hover:shadow-md ${
                   isCurrent
-                    ? "border-blue-600 ring-2 ring-blue-600/15"
-                    : "border-slate-200"
+                    ? "border-emerald-500 ring-2 ring-emerald-500/20"
+                    : p.planId === "12_MONTHS"
+                      ? "border-blue-300 ring-1 ring-blue-500/15"
+                      : "border-slate-200"
                 }`}
               >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                <div
+                  className={`absolute inset-x-0 top-0 h-1 ${
+                    isCurrent
+                      ? "bg-emerald-500"
+                      : p.planId === "12_MONTHS"
+                        ? "bg-gradient-to-r from-blue-600 to-indigo-600"
+                        : isPaid
+                          ? "bg-blue-500"
+                          : "bg-slate-300"
+                  }`}
+                />
+                <div className="pt-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
                       {p.planId.replace(/_/g, " ")}
                     </span>
-                    {isCurrent && (
-                      <span className="rounded-full bg-blue-600 px-2.5 py-0.5 text-[10px] font-bold text-white">
-                        Current
+                    {isCurrent ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-extrabold text-white">
+                        <CheckCircle2 className="size-3" /> ACTIVE
                       </span>
-                    )}
+                    ) : p.planId === "12_MONTHS" ? (
+                      <span className="rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-[10px] font-extrabold text-indigo-700">
+                        BEST VALUE
+                      </span>
+                    ) : p.planId === "6_MONTHS" ? (
+                      <span className="rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[10px] font-extrabold text-blue-700">
+                        POPULAR
+                      </span>
+                    ) : null}
                   </div>
-                  <h4 className="text-lg font-extrabold text-slate-900 mt-1">
+                  <h4 className="text-lg font-black text-slate-900 mt-1.5">
                     {p.name}
                   </h4>
                   <p className="text-2xl font-black text-slate-900 mt-2 tabular-nums">
                     {!isPaid ? "Free" : formatInr(p.pricePerMonth)}
                     {isPaid && (
-                      <span className="text-xs font-medium text-slate-500">
+                      <span className="text-xs font-semibold text-slate-500">
                         {" "}
                         {durationText}
                       </span>
                     )}
                   </p>
-                  {isPaid && (
-                    <p className="text-[11px] text-slate-500 mt-0.5">
-                      + 18% GST ({formatInr(Math.round(p.pricePerMonth * 1.18))}{" "}
-                      total)
+                  {isPaid ? (
+                    <p className="text-[11px] font-medium text-slate-500 mt-0.5">
+                      + 18% GST ({formatInr(Math.round(p.pricePerMonth * 1.18))} total)
+                    </p>
+                  ) : (
+                    <p className="text-[11px] font-medium text-slate-500 mt-0.5">
+                      Starter evaluation period
                     </p>
                   )}
-                  <p className="text-xs text-slate-500 mt-2">
-                    {p.durationDays || 14} Days Validity •{" "}
-                    {p.limits?.maxBranches} Branches • {p.limits?.maxUsers}{" "}
-                    Users
-                  </p>
+                  <div className="mt-3 space-y-1.5 border-t border-slate-100 pt-3 text-xs text-slate-600">
+                    <p className="flex items-center gap-1.5">
+                      <CheckCircle2 className="size-3.5 text-emerald-600 shrink-0" />
+                      <span>{p.durationDays || 14} Days Full Access</span>
+                    </p>
+                    <p className="flex items-center gap-1.5">
+                      <CheckCircle2 className="size-3.5 text-emerald-600 shrink-0" />
+                      <span>Up to {p.limits?.maxBranches} Branches &amp; {p.limits?.maxUsers} Staff</span>
+                    </p>
+                    <p className="flex items-center gap-1.5">
+                      <CheckCircle2 className="size-3.5 text-emerald-600 shrink-0" />
+                      <span>Up to {p.limits?.maxVehicles || 200} Vehicles</span>
+                    </p>
+                  </div>
                   <button
                     type="button"
                     onClick={() =>
@@ -442,10 +483,10 @@ export default function AdminSubscriptionPage() {
                         enabledModules,
                       })
                     }
-                    className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 hover:text-blue-800 hover:underline"
+                    className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 hover:text-blue-800 hover:underline cursor-pointer"
                   >
                     <Eye className="size-3" />
-                    Your {activeModulesCount} Assigned Features — View
+                    View {activeModulesCount} Assigned Features
                   </button>
                 </div>
 
@@ -459,20 +500,23 @@ export default function AdminSubscriptionPage() {
                       user?.role !== "SUPER_ADMIN")
                   }
                   onClick={() => handleStartCheckout(p)}
-                  className={`mt-5 w-full rounded-xl text-xs font-bold ${
-                    isCurrent || !isPaid
-                      ? "bg-slate-100 text-slate-500 hover:bg-slate-100"
-                      : "bg-blue-600 hover:bg-blue-500 text-white"
+                  className={`mt-5 h-10 w-full rounded-xl text-xs font-bold cursor-pointer ${
+                    isCurrent
+                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-50"
+                      : !isPaid
+                        ? "bg-slate-100 text-slate-500 hover:bg-slate-100"
+                        : isPopular
+                          ? "bg-[#0f1d40] hover:bg-blue-700 text-white shadow-sm"
+                          : "bg-blue-600 hover:bg-blue-500 text-white shadow-sm"
                   }`}
                 >
                   {upgradingPlan === p.planId ? (
                     <Loader2 className="size-4 animate-spin" />
                   ) : isCurrent ? (
-                    "Active Plan"
+                    "Currently Active"
                   ) : isPaid ? (
                     <>
                       <Sparkles className="size-3.5 mr-1.5" />
-                      Pay & Activate {p.planId}
                       Pay &amp; Activate {p.name || p.planId.replace(/_/g, " ")}
                     </>
                   ) : (
@@ -486,18 +530,20 @@ export default function AdminSubscriptionPage() {
       </div>
 
       {/* Billing History & SaaS GST Invoices */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+      <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
               <Receipt className="size-4 text-blue-600" />
-              Billing History & SaaS GST Invoices
+              Billing History &amp; SaaS GST Invoices
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Download tax invoices for your paid SaaS subscription renewals and
-              upgrades.
+              Download official 18% GST tax invoices for your paid SaaS subscription renewals and upgrades.
             </p>
           </div>
+          <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">
+            {data.saasInvoices.length} Invoices
+          </span>
         </div>
 
         {data.saasInvoices.length === 0 ? (
@@ -506,52 +552,52 @@ export default function AdminSubscriptionPage() {
             your first GST Tax Invoice.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+          <div className="overflow-x-auto rounded-xl border border-slate-200/90">
+            <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
-                  <th className="py-2.5 pr-4 font-bold">Invoice #</th>
-                  <th className="py-2.5 pr-4 font-bold">Plan</th>
-                  <th className="py-2.5 pr-4 font-bold">Base + 18% GST</th>
-                  <th className="py-2.5 pr-4 font-bold">Total Paid</th>
-                  <th className="py-2.5 pr-4 font-bold">Mode</th>
-                  <th className="py-2.5 pr-4 font-bold">Paid On</th>
-                  <th className="py-2.5 text-right font-bold">Invoice PDF</th>
+                <tr className="bg-[#0f1d40] text-[11px] uppercase tracking-wider text-slate-200">
+                  <th className="px-4 py-3 font-bold border-r border-white/10">Invoice #</th>
+                  <th className="px-4 py-3 font-bold border-r border-white/10">Plan</th>
+                  <th className="px-4 py-3 font-bold border-r border-white/10">Base + 18% GST</th>
+                  <th className="px-4 py-3 font-bold border-r border-white/10">Total Paid</th>
+                  <th className="px-4 py-3 font-bold border-r border-white/10">Mode</th>
+                  <th className="px-4 py-3 font-bold border-r border-white/10">Paid On</th>
+                  <th className="px-4 py-3 text-right font-bold">Invoice PDF</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-200/80">
                 {data.saasInvoices.map((inv) => (
-                  <tr key={inv._id} className="hover:bg-slate-50/70">
-                    <td className="py-3 pr-4 font-mono font-bold text-slate-900">
+                  <tr key={inv._id} className="bg-white even:bg-slate-50/70 hover:bg-blue-50/60 transition-colors">
+                    <td className="px-4 py-3 font-mono font-bold text-slate-900 border-r border-slate-100">
                       {inv.invoiceNumber}
                     </td>
-                    <td className="py-3 pr-4 font-semibold text-slate-700">
+                    <td className="px-4 py-3 font-semibold text-slate-700 border-r border-slate-100">
                       {inv.planName} ({inv.planId})
                     </td>
-                    <td className="py-3 pr-4 text-slate-600 tabular-nums">
+                    <td className="px-4 py-3 text-slate-600 tabular-nums border-r border-slate-100">
                       {formatInr(inv.baseAmount)} + {formatInr(inv.gstAmount)}
                     </td>
-                    <td className="py-3 pr-4 font-extrabold text-slate-900 tabular-nums">
+                    <td className="px-4 py-3 font-extrabold text-slate-900 tabular-nums border-r border-slate-100">
                       {formatInr(inv.totalAmount)}
                     </td>
-                    <td className="py-3 pr-4">
-                      <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                    <td className="px-4 py-3 border-r border-slate-100">
+                      <span className="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700">
                         {inv.paymentMode === "RAZORPAY"
                           ? "RAZORPAY"
                           : "TEST CHECKOUT"}
                       </span>
                     </td>
-                    <td className="py-3 pr-4 text-slate-600">
+                    <td className="px-4 py-3 text-slate-600 border-r border-slate-100">
                       {inv.paidAt
                         ? new Date(inv.paidAt).toLocaleDateString("en-IN")
                         : "-"}
                     </td>
-                    <td className="py-3 text-right">
+                    <td className="px-4 py-3 text-right">
                       <Button
                         size="sm"
                         variant="outline"
                         onClick={() => setSelectedInvoice(inv)}
-                        className="h-7 rounded-lg text-[11px] font-bold"
+                        className="h-7 rounded-lg text-[11px] font-bold border-slate-200 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
                       >
                         <Download className="size-3 mr-1" />
                         View / PDF
