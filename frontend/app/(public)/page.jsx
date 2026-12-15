@@ -155,7 +155,11 @@ export default function PublicLandingPage() {
       <nav className="tms-nav">
         <div className="w">
           <Link className="logo" href="#top">
-            <i>TC</i>
+            <img
+              src="/logo.png"
+              alt="TMS Cloud"
+              style={{ width: 38, height: 38, borderRadius: 10, objectFit: "cover" }}
+            />
             <span>
               TMS Cloud<small>Transport SaaS OS</small>
             </span>

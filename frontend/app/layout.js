@@ -6,9 +6,19 @@ import "./globals.css";
 const fontPrimary = Outfit({ subsets: ["latin"], variable: "--font-sans" });
 
 export const metadata = {
-  title: "TMS SaaS Software | Goods Transport & Fleet Management",
+  title: "TMS Cloud | Goods Transport & Fleet Operating System",
   description:
     "Multi-tenant SaaS Transport Management System for FTL/PTL transporters, fleet operators, booking, bilty, dispatch, and billing.",
+  manifest: "/manifest.json",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    shortcut: ["/favicon.ico"],
+  },
 };
 
 export default function RootLayout({ children }) {

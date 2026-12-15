@@ -313,13 +313,15 @@ export function AdminSidebar({ collapsed = false, onToggleCollapse }) {
             </div>
           ) : (
             <div className="flex items-center gap-2">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white font-black text-sm">
-                TMS
-              </span>
+              <img
+                src="/logo.png"
+                alt="TMS Cloud"
+                className="size-8 shrink-0 rounded-lg object-cover shadow-xs"
+              />
               {!collapsed && (
                 <div className="flex flex-col">
                   <span className="text-sm font-extrabold tracking-tight text-white">
-                    TMS SaaS
+                    TMS Cloud
                   </span>
                   <span className="text-[10px] uppercase tracking-wider text-blue-400 font-bold">
                     Transport Cloud

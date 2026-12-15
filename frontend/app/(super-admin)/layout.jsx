@@ -208,13 +208,15 @@ export default function SuperAdminLayout({ children }) {
         <div className={cn("border-b border-slate-800 relative z-10 flex", sidebarCollapsed ? "flex-col items-center gap-2 px-2 py-4" : "items-start justify-between gap-2 px-5 py-5")}>
           <Link href="/super-admin" className={cn("flex flex-col gap-1 group min-w-0", sidebarCollapsed && "items-center")}>
             <div className="flex items-center gap-2">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white font-black text-sm">
-                TMS
-              </span>
+              <img
+                src="/logo.png"
+                alt="TMS Cloud"
+                className="size-8 shrink-0 rounded-lg object-cover shadow-xs"
+              />
               {!sidebarCollapsed && (
                 <div className="flex flex-col">
                   <span className="text-sm font-extrabold tracking-tight text-white">
-                    TMS SaaS
+                    TMS Cloud
                   </span>
                   <span className="text-[10px] uppercase tracking-wider text-blue-400 font-bold">
                     Platform Console
