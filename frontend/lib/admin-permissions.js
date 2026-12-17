@@ -89,6 +89,13 @@ export const TMS_MODULE_PERMISSIONS = [
     path: "/admin/hr",
     group: "Organization & HR",
   },
+  {
+    id: "labour",
+    label: "Labour & Hamal (No Login)",
+    desc: "Hamal, loaders, godown workers, daily haziri & wage payouts",
+    path: "/admin/labour",
+    group: "Organization & HR",
+  },
 
   // Core Operations
   {
@@ -147,6 +154,20 @@ export const TMS_MODULE_PERMISSIONS = [
     label: "Market Truck Challans",
     desc: "Attached/hired vehicle challans & advance memos",
     path: "/admin/trips/market",
+    group: "Trips & Dispatch",
+  },
+  {
+    id: "eway_bill",
+    label: "E-Way Bill & GST E-Invoice",
+    desc: "E-Way Bill expiry countdown, Part-B vehicle updates & B2B IRN/QR",
+    path: "/admin/trips/eway-bills",
+    group: "Trips & Dispatch",
+  },
+  {
+    id: "detention",
+    label: "Detention & Halting Tracker",
+    desc: "Loading/unloading truck halting hours, per-day demurrage & billing",
+    path: "/admin/trips/detention",
     group: "Trips & Dispatch",
   },
 
@@ -237,6 +258,13 @@ export const TMS_MODULE_PERMISSIONS = [
     path: "/admin/accounts/settlements",
     group: "Invoices & Billing",
   },
+  {
+    id: "credit_debit_notes",
+    label: "Credit & Debit Notes (GST)",
+    desc: "Weight/rate corrections, short-delivery claims & GSTR-1 adjustments",
+    path: "/admin/accounts/notes",
+    group: "Invoices & Billing",
+  },
 
   // Expenses & Petty Cash
   {
@@ -258,6 +286,13 @@ export const TMS_MODULE_PERMISSIONS = [
     label: "Loans & EMIs",
     desc: "Commercial vehicle loans, EMI schedule & bank repayment alerts",
     path: "/admin/expenses/loans",
+    group: "Expenses & Petty Cash",
+  },
+  {
+    id: "cashbook",
+    label: "Branch Daily Cashbook (Galla)",
+    desc: "Daily opening cash, cash receipts, payouts & closing cash-in-hand",
+    path: "/admin/expenses/cashbook",
     group: "Expenses & Petty Cash",
   },
 
@@ -366,6 +401,8 @@ export const DEFAULT_ROLE_PERMISSIONS = {
   BOOKING_OPERATOR: [
     "bookings",
     "lrs",
+    "eway_bill",
+    "detention",
     "masters_parties",
     "masters_commodities",
     "masters_routes",
@@ -377,6 +414,8 @@ export const DEFAULT_ROLE_PERMISSIONS = {
     "trips_radar",
     "trips_claims",
     "trips_market",
+    "eway_bill",
+    "detention",
     "fleet_vehicles",
     "fleet_drivers",
     "expenses_trip",
@@ -386,6 +425,12 @@ export const DEFAULT_ROLE_PERMISSIONS = {
     "accounts_receipts",
     "accounts_ledgers",
     "accounts_settlements",
+    "credit_debit_notes",
+    "cashbook",
+    "credit_debit_notes",
+    "cashbook",
+    "eway_bill",
+    "detention",
     "expenses_office",
     "expenses_trip",
     "expenses_loans",
@@ -412,7 +457,7 @@ export const DEFAULT_ROLE_PERMISSIONS = {
     "reports_pnl",
   ],
   INVENTORY_MANAGER: ["fleet_inventory", "fleet_maintenance", "fleet_tires"],
-  HR_MANAGER: ["staff", "hr", "fleet_drivers", "fleet_payroll"],
+  HR_MANAGER: ["staff", "hr", "labour", "fleet_drivers", "fleet_payroll"],
   BRANCH_MANAGER: ALL_GRANULAR_PERMISSIONS.filter(
     (id) => id !== "subscription" && id !== "settings",
   ),
@@ -433,6 +478,7 @@ export const PATH_TO_COMPANY_MODULE = {
   "/admin/branches": "BRANCHES",
   "/admin/users": "STAFF",
   "/admin/hr": "PAYROLL_HR",
+  "/admin/labour": "LABOUR",
   "/admin/bookings": "BOOKING",
   "/admin/quotations": "QUOTATION",
   "/admin/lrs": "LR",
@@ -441,6 +487,8 @@ export const PATH_TO_COMPANY_MODULE = {
   "/admin/trips/fastag": "FASTAG",
   "/admin/trips/claims": "DELIVERY",
   "/admin/trips/market": "MARKET_CHALLAN",
+  "/admin/trips/eway-bills": "EWAY_BILL",
+  "/admin/trips/detention": "DETENTION",
   "/admin/fleet/vehicles": "FLEET",
   "/admin/fleet/compliance": "FLEET_COMPLIANCE",
   "/admin/fleet/drivers": "FLEET_DRIVERS",
@@ -453,6 +501,10 @@ export const PATH_TO_COMPANY_MODULE = {
   "/admin/accounts/receipts": "BILLING_RECEIPTS",
   "/admin/accounts/ledgers": "BILLING_LEDGERS",
   "/admin/accounts/settlements": "BILLING_SETTLEMENTS",
+  "/admin/accounts/notes": "CREDIT_DEBIT_NOTES",
+  "/admin/expenses/cashbook": "CASHBOOK",
+  "/admin/accounts/notes": "CREDIT_DEBIT_NOTES",
+  "/admin/expenses/cashbook": "CASHBOOK",
   "/admin/expenses/office": "EXPENSES",
   "/admin/expenses/trip": "EXPENSES_TRIP",
   "/admin/expenses/loans": "EXPENSES_LOANS",
@@ -536,6 +588,7 @@ const ROUTE_TO_PERMISSION = [
   { prefix: "/admin/branches", perm: "branches" },
   { prefix: "/admin/users", perm: "staff" },
   { prefix: "/admin/hr", perm: "hr", legacy: "staff", group: "hr" },
+  { prefix: "/admin/labour", perm: "labour", legacy: "hr", group: "hr" },
   { prefix: "/admin/bookings", perm: "bookings" },
   {
     prefix: "/admin/quotations",
@@ -571,6 +624,18 @@ const ROUTE_TO_PERMISSION = [
   {
     prefix: "/admin/trips/market",
     perm: "trips_market",
+    legacy: "trips",
+    group: "trips_",
+  },
+  {
+    prefix: "/admin/trips/eway-bills",
+    perm: "eway_bill",
+    legacy: "trips",
+    group: "trips_",
+  },
+  {
+    prefix: "/admin/trips/detention",
+    perm: "detention",
     legacy: "trips",
     group: "trips_",
   },
@@ -647,6 +712,12 @@ const ROUTE_TO_PERMISSION = [
     group: "accounts_",
   },
   {
+    prefix: "/admin/accounts/notes",
+    perm: "credit_debit_notes",
+    legacy: "invoices",
+    group: "accounts_",
+  },
+  {
     prefix: "/admin/expenses/office",
     perm: "expenses_office",
     legacy: "expenses",
@@ -661,6 +732,12 @@ const ROUTE_TO_PERMISSION = [
   {
     prefix: "/admin/expenses/loans",
     perm: "expenses_loans",
+    legacy: "expenses",
+    group: "expenses_",
+  },
+  {
+    prefix: "/admin/expenses/cashbook",
+    perm: "cashbook",
     legacy: "expenses",
     group: "expenses_",
   },

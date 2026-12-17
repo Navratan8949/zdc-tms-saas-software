@@ -199,14 +199,14 @@ export default function AdminDashboardPage() {
       if (allowBilling) {
         jobs.push(
           api.get(`/invoices?limit=6${bQuery}`).then((r) => {
-            const summary = r.data?.summary || {};
+            const summary = r.data?.stats || r.data?.summary || {};
             const invList = r.data?.data || r.data?.invoices || [];
             setRecentInvoices(invList);
             setInvoiceStats({
               total: r.data?.pagination?.totalCount ?? r.data?.total ?? invList.length,
-              billed: summary.totalBilled || 0,
-              collected: summary.totalCollected || 0,
-              outstanding: summary.totalOutstanding || 0,
+              billed: Number(summary.totalInvoiced ?? summary.totalBilled ?? 0),
+              collected: Number(summary.totalCollected ?? 0),
+              outstanding: Number(summary.totalOutstanding ?? 0),
             });
           })
         );
@@ -1137,7 +1137,7 @@ export default function AdminDashboardPage() {
                               </span>
                             </td>
                             <td className="px-4 py-3 text-right font-bold text-slate-900 tabular-nums">
-                              {formatINR(inv.grandTotal)}
+                              {formatINR(inv.netInvoiceAmount ?? inv.grandTotal)}
                             </td>
                           </tr>
                         ))}

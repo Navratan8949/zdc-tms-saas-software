@@ -39,6 +39,7 @@ exports.onboardCompany = async (req, res, next) => {
       plan = "TRIAL",
       limits,
       enabledModules,
+      enabledRoles,
       ownerName,
       ownerEmail,
       ownerPassword,
@@ -86,6 +87,9 @@ exports.onboardCompany = async (req, res, next) => {
     };
     if (Array.isArray(enabledModules) && enabledModules.length > 0) {
       companyData.enabledModules = enabledModules;
+    }
+    if (Array.isArray(enabledRoles)) {
+      companyData.enabledRoles = enabledRoles;
     }
     const company = await Company.create(companyData);
 
@@ -236,8 +240,19 @@ exports.getTenantById = async (req, res, next) => {
 // @access  Private (SUPER_ADMIN)
 exports.updateTenantBySuperAdmin = async (req, res, next) => {
   try {
-    const { name, legalName, email, phone, plan, limits, status, gstin, pan, enabledModules } =
-      req.body;
+    const {
+      name,
+      legalName,
+      email,
+      phone,
+      plan,
+      limits,
+      status,
+      gstin,
+      pan,
+      enabledModules,
+      enabledRoles,
+    } = req.body;
 
     const updates = {};
     if (name) updates.name = name;
@@ -250,6 +265,7 @@ exports.updateTenantBySuperAdmin = async (req, res, next) => {
     if (gstin !== undefined) updates.gstin = gstin;
     if (pan !== undefined) updates.pan = pan;
     if (Array.isArray(enabledModules)) updates.enabledModules = enabledModules;
+    if (Array.isArray(enabledRoles)) updates.enabledRoles = enabledRoles;
 
     const company = await Company.findByIdAndUpdate(req.params.id, updates, {
       returnDocument: "after",

@@ -55,6 +55,7 @@ import {
 } from "@/components/ui/dialog";
 import { selectUser, fetchUser } from "@/redux/features/userSlice";
 import { useCompanyModules } from "@/hooks/useCompanyModules";
+import { canAccessAdminPath } from "@/lib/admin-permissions";
 import {
   getInvoices,
   getUnbilledLRs,
@@ -106,7 +107,18 @@ export default function AccountantPortalPage() {
   const router = useRouter();
   const dispatch = useDispatch();
   const user = useSelector(selectUser);
-  const { hasAccountantPortal, hasBilling, hasExpenses, hasReports, hasLR, hasTrips } = useCompanyModules();
+  const {
+    hasAccountantPortal,
+    hasBilling,
+    hasExpenses,
+    hasReports,
+    hasLR,
+    hasTrips,
+    hasCreditDebitNotes,
+    hasCashbook,
+    hasEwayBill,
+    hasModule,
+  } = useCompanyModules();
 
   const [authChecked, setAuthChecked] = useState(false);
   const [activeTab, setActiveTab] = useState("overview");
@@ -605,6 +617,51 @@ export default function AccountantPortalPage() {
           {/* TAB 1: OVERVIEW */}
           {activeTab === "overview" && (
             <div className="space-y-6">
+              {/* Permitted Accounting & Compliance Modules */}
+              {(hasCreditDebitNotes || hasCashbook || hasModule("EXPENSES_LOANS") || hasEwayBill) && (
+                <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
+                  <div className="flex items-center justify-between mb-3">
+                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                      Permitted Finance &amp; GST Compliance Modules
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {hasCreditDebitNotes && canAccessAdminPath("/admin/accounts/notes", user) && (
+                      <Link
+                        href="/admin/accounts/notes"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition"
+                      >
+                        <FileSpreadsheet className="size-3.5" /> Credit &amp; Debit Notes (CDNR)
+                      </Link>
+                    )}
+                    {hasCashbook && canAccessAdminPath("/admin/expenses/cashbook", user) && (
+                      <Link
+                        href="/admin/expenses/cashbook"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/80 px-3 py-1.5 text-xs font-bold text-indigo-800 hover:bg-indigo-100 transition"
+                      >
+                        <Wallet className="size-3.5" /> Branch Daily Cashbook (Galla)
+                      </Link>
+                    )}
+                    {hasModule("EXPENSES_LOANS") && canAccessAdminPath("/admin/expenses/loans", user) && (
+                      <Link
+                        href="/admin/expenses/loans"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 transition"
+                      >
+                        <IndianRupee className="size-3.5" /> Loans &amp; EMIs
+                      </Link>
+                    )}
+                    {hasEwayBill && canAccessAdminPath("/admin/trips/eway-bills", user) && (
+                      <Link
+                        href="/admin/trips/eway-bills"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50/80 px-3 py-1.5 text-xs font-bold text-blue-800 hover:bg-blue-100 transition"
+                      >
+                        <ShieldCheck className="size-3.5" /> E-Way Bill &amp; GST E-Invoice (IRN)
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* Visual Finance Charts Row */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className="lg:col-span-2 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">

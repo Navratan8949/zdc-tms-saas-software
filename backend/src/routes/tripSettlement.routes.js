@@ -3,8 +3,10 @@ const router = express.Router();
 const settlementController = require("../controllers/tripSettlement.controller");
 const isAuthenticated = require("../middleware/auth");
 const { authorizeRoles } = require("../middleware/role");
+const { requireCompanyModule } = require("../middleware/tenant");
 
 router.use(isAuthenticated);
+router.use(requireCompanyModule("BILLING_SETTLEMENTS"));
 
 router.get("/export/tally", settlementController.exportTallySettlements);
 router.get("/export/marg", settlementController.exportMargSettlements);

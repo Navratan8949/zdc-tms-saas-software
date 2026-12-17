@@ -35,6 +35,7 @@ import {
 } from "@/lib/tms-modules";
 import { hasCompanyModule } from "@/lib/admin-permissions";
 import { downloadElementAsPdf } from "@/lib/pdf-download";
+import { getPageCache, setPageCache } from "@/lib/page-cache";
 
 function loadRazorpayScript() {
   return new Promise((resolve) => {
@@ -57,26 +58,30 @@ function formatInr(amount) {
 export default function AdminSubscriptionPage() {
   const dispatch = useDispatch();
   const user = useSelector(selectUser);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = `subscription:${user?.companyId?._id || "me"}`;
+  const cachedSub = getPageCache(cacheKey);
+  const [loading, setLoading] = useState(!cachedSub);
   const [upgradingPlan, setUpgradingPlan] = useState("");
   const [sandboxOrder, setSandboxOrder] = useState(null);
   const [verifyingPayment, setVerifyingPayment] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState(null);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [inspectPlan, setInspectPlan] = useState(null);
-  const [data, setData] = useState({
-    company: null,
-    usage: { branchesUsed: 0, usersUsed: 0, vehiclesUsed: 0 },
-    availablePlans: [],
-    saasInvoices: [],
-  });
+  const [data, setData] = useState(
+    cachedSub || {
+      company: null,
+      usage: { branchesUsed: 0, usersUsed: 0, vehiclesUsed: 0 },
+      availablePlans: [],
+      saasInvoices: [],
+    }
+  );
 
-  const loadSubscription = async () => {
+  const loadSubscription = async ({ silent = false } = {}) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const res = await api.get("/tenants/my-subscription");
       if (res.data?.success) {
-        setData({
+        const nextData = {
           company: res.data.data?.company || null,
           usage: res.data.data?.usage || {
             branchesUsed: 0,
@@ -85,20 +90,24 @@ export default function AdminSubscriptionPage() {
           },
           availablePlans: res.data.data?.availablePlans || [],
           saasInvoices: res.data.data?.saasInvoices || [],
-        });
+        };
+        setData(nextData);
+        setPageCache(cacheKey, nextData);
       }
     } catch (err) {
-      toast.error(
-        err?.response?.data?.message || "Failed to load subscription details",
-      );
+      if (!silent) {
+        toast.error(
+          err?.response?.data?.message || "Failed to load subscription details",
+        );
+      }
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadSubscription();
-  }, []);
+    loadSubscription({ silent: Boolean(getPageCache(cacheKey)) });
+  }, [cacheKey]);
 
   const handleVerifyPayment = async (payload) => {
     setVerifyingPayment(true);
@@ -797,7 +806,7 @@ export default function AdminSubscriptionPage() {
                       <td className="py-3">
                         <p className="font-bold text-slate-900">
                           {selectedInvoice.planName} ({selectedInvoice.planId})
-                          — Monthly Plan
+                          — SaaS Subscription
                         </p>
                         <p className="text-[11px] text-slate-500">
                           Period:{" "}

@@ -137,6 +137,7 @@ exports.createPlatformPlan = async (req, res, next) => {
       limits,
       features,
       enabledModules,
+      enabledRoles,
       isPopular,
       isActive,
     } = req.body;
@@ -165,6 +166,7 @@ exports.createPlatformPlan = async (req, res, next) => {
       limits: limits || { maxBranches: 2, maxUsers: 10, maxVehicles: 15 },
       features: features || [],
       enabledModules: Array.isArray(enabledModules) ? enabledModules : DEFAULT_PLAN_MODULES.BASIC,
+      ...(Array.isArray(enabledRoles) ? { enabledRoles } : {}),
       isPopular: !!isPopular,
       isActive: isActive !== false,
     });
@@ -200,6 +202,7 @@ exports.updatePlatformPlan = async (req, res, next) => {
       limits,
       features,
       enabledModules,
+      enabledRoles,
       isPopular,
       isActive,
     } = req.body;
@@ -212,6 +215,7 @@ exports.updatePlatformPlan = async (req, res, next) => {
     if (limits !== undefined) updates.limits = limits;
     if (features !== undefined) updates.features = features;
     if (Array.isArray(enabledModules)) updates.enabledModules = enabledModules;
+    if (Array.isArray(enabledRoles)) updates.enabledRoles = enabledRoles;
     if (isPopular !== undefined) updates.isPopular = isPopular;
     if (isActive !== undefined) updates.isActive = isActive;
 
@@ -453,10 +457,10 @@ exports.impersonateTenant = async (req, res, next) => {
     const { companyId } = req.params;
     const targetUser =
       (await User.findOne({ companyId, role: "COMPANY_ADMIN", isActive: true })
-        .populate("companyId", "name status plan enabledModules limits")
+        .populate("companyId", "name status plan enabledModules enabledRoles limits")
         .populate("branchIds", "name branchCode isHeadOffice isActive")) ||
       (await User.findOne({ companyId, isActive: true })
-        .populate("companyId", "name status plan enabledModules limits")
+        .populate("companyId", "name status plan enabledModules enabledRoles limits")
         .populate("branchIds", "name branchCode isHeadOffice isActive"));
 
     if (!targetUser) {

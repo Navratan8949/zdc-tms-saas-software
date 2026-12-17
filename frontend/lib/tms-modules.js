@@ -1,4 +1,4 @@
-// TMS SaaS Granular Per-Page & Portal Feature Catalog (39 Modules)
+// TMS SaaS Granular Per-Page & Portal Feature Catalog (45 Modules)
 // Defines every sidebar page & external portal that Super Admin can enable/disable per Plan or Tenant
 
 export const TMS_MODULE_CATEGORIES = [
@@ -80,6 +80,14 @@ export const AVAILABLE_TMS_MODULES = [
     path: "/admin/hr",
     defaultSelected: true,
   },
+  {
+    id: "LABOUR",
+    label: "Labour & Hamal (No Login)",
+    desc: "Hamal, loaders, godown workers, daily haziri & wage payouts",
+    category: "Organization",
+    path: "/admin/labour",
+    defaultSelected: true,
+  },
 
   // Operations
   {
@@ -146,6 +154,22 @@ export const AVAILABLE_TMS_MODULES = [
     desc: "Attached/hired vehicle LHA challans & advance memos",
     category: "Trips",
     path: "/admin/trips/market",
+    defaultSelected: true,
+  },
+  {
+    id: "EWAY_BILL",
+    label: "E-Way Bill & GST E-Invoice",
+    desc: "E-Way Bill expiry countdown, Part-B vehicle updates & B2B IRN/QR",
+    category: "Trips",
+    path: "/admin/trips/eway-bills",
+    defaultSelected: true,
+  },
+  {
+    id: "DETENTION",
+    label: "Detention & Halting Tracker",
+    desc: "Loading/unloading truck halting hours, per-day demurrage & billing",
+    category: "Trips",
+    path: "/admin/trips/detention",
     defaultSelected: true,
   },
 
@@ -249,6 +273,22 @@ export const AVAILABLE_TMS_MODULES = [
     defaultSelected: true,
   },
   {
+    id: "CREDIT_DEBIT_NOTES",
+    label: "Credit & Debit Notes (GST)",
+    desc: "Weight/rate corrections, short-delivery claims & GSTR-1 CDNR adjustments",
+    category: "Finance",
+    path: "/admin/accounts/notes",
+    defaultSelected: true,
+  },
+  {
+    id: "CREDIT_DEBIT_NOTES",
+    label: "Credit & Debit Notes (GST)",
+    desc: "Weight/rate corrections, short-delivery claims & GSTR-1 CDNR adjustments",
+    category: "Finance",
+    path: "/admin/accounts/notes",
+    defaultSelected: true,
+  },
+  {
     id: "EXPENSES",
     label: "Office & Branch Expenses",
     desc: "Branch petty cash vouchers, rent, staff & office bills",
@@ -262,6 +302,22 @@ export const AVAILABLE_TMS_MODULES = [
     desc: "Driver highway cash, toll, loading/unloading & trip expenses",
     category: "Finance",
     path: "/admin/expenses/trip",
+    defaultSelected: true,
+  },
+  {
+    id: "CASHBOOK",
+    label: "Branch Daily Cashbook (Galla)",
+    desc: "Daily opening cash, cash receipts, driver/labour payouts & closing cash",
+    category: "Finance",
+    path: "/admin/expenses/cashbook",
+    defaultSelected: true,
+  },
+  {
+    id: "CASHBOOK",
+    label: "Branch Daily Cashbook (Galla)",
+    desc: "Daily opening cash, cash receipts, driver/labour payouts & closing cash",
+    category: "Finance",
+    path: "/admin/expenses/cashbook",
     defaultSelected: true,
   },
   {
@@ -363,6 +419,19 @@ export function formatPlanLabel(planId) {
   }
   return id ? `${id.replace(/_/g, " ")} PLAN` : "CUSTOM CLOUD PLAN";
 }
+
+export const AVAILABLE_STAFF_ROLES = [
+  { id: "BRANCH_MANAGER", label: "Branch Manager", desc: "Manages assigned branch operations & staff" },
+  { id: "BOOKING_OPERATOR", label: "Booking Operator", desc: "Creates bookings & LRs / Bilties" },
+  { id: "DISPATCHER", label: "Operations & Dispatcher", desc: "Manages trips, GPS, detention & e-PODs" },
+  { id: "ACCOUNTANT", label: "Accountant", desc: "Invoices, receipts, cashbook, GST & P&L" },
+  { id: "FLEET_MANAGER", label: "Fleet Manager", desc: "Vehicles, drivers, fuel, tires & maintenance" },
+  { id: "INVENTORY_MANAGER", label: "Workshop / Inventory", desc: "Spare parts, stock & workshop maintenance" },
+  { id: "HR_MANAGER", label: "HR & Labour Manager", desc: "Staff attendance, payroll & labour haziri" },
+  { id: "DRIVER", label: "Driver (Web Portal)", desc: "Mobile trip, GPS ping & e-POD submission" },
+];
+
+export const ALL_STAFF_ROLE_IDS = AVAILABLE_STAFF_ROLES.map((r) => r.id);
 
 export const MODULE_PRESETS = {
   BASIC_OPERATIONS: [

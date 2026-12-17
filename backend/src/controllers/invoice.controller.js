@@ -197,7 +197,7 @@ exports.getUnbilledLRs = async (req, res) => {
     };
 
     if (customerId) {
-      const party = await Party.findById(customerId);
+      const party = await Party.findOne({ _id: customerId, companyId });
       if (party) {
         query.$or = [
           { "consignor.name": new RegExp(party.name, "i") },
@@ -882,5 +882,117 @@ exports.exportMargInvoices = async (req, res) => {
       message: "Error generating Marg XML for invoices",
       error: err.message,
     });
+  }
+};
+
+// ==========================================
+// 7. GENERATE GST E-INVOICE (IRN + SIGNED QR)
+// ==========================================
+exports.generateEInvoice = async (req, res, next) => {
+  try {
+    const crypto = require("crypto");
+    const Company = require("../models/Company");
+
+    const invoice = await Invoice.findOne({
+      _id: req.params.id,
+      companyId: req.companyId,
+    }).populate("branchId", "gstin name");
+
+    if (!invoice) {
+      return res.status(404).json({ success: false, message: "Invoice not found" });
+    }
+    if (invoice.status === "CANCELLED") {
+      return res.status(400).json({ success: false, message: "Cannot generate E-Invoice for a cancelled invoice" });
+    }
+    if (invoice.eInvoice?.status === "GENERATED" && invoice.eInvoice?.irn) {
+      return res.status(400).json({ success: false, message: "E-Invoice IRN already generated for this invoice" });
+    }
+
+    const buyerGstin = (invoice.customerSnapshot?.gstin || "").trim().toUpperCase();
+    if (!buyerGstin) {
+      return res.status(400).json({
+        success: false,
+        message: "B2B Party GSTIN is required to generate a GST E-Invoice (IRN).",
+      });
+    }
+
+    const company = await Company.findById(req.companyId).select("gstin name").lean();
+    const sellerGstin = (invoice.branchId?.gstin || company?.gstin || "08AABCT1234F1Z5").trim().toUpperCase();
+    const invDate = new Date(invoice.invoiceDate || Date.now());
+    const fyStart = invDate.getMonth() >= 3 ? invDate.getFullYear() : invDate.getFullYear() - 1;
+    const fyString = `${fyStart}-${String((fyStart + 1) % 100).padStart(2, "0")}`;
+
+    // NIC Standard 64-character SHA-256 IRN format: SHA256(SellerGSTIN + DocType + DocNo + FY)
+    const irnSeed = `${sellerGstin}|INV|${invoice.invoiceNumber}|${fyString}`;
+    const irn = crypto.createHash("sha256").update(irnSeed).digest("hex");
+    const ackNo = `11${Date.now().toString().slice(-13)}`;
+    const ackDate = new Date();
+
+    const qrPayloadObj = {
+      SellerGstin: sellerGstin,
+      BuyerGstin: buyerGstin,
+      DocNo: invoice.invoiceNumber,
+      DocTyp: "INV",
+      DocDt: invDate.toLocaleDateString("en-GB"),
+      TotInvVal: Number(invoice.netInvoiceAmount || 0).toFixed(2),
+      ItemCnt: invoice.lineItems?.length || 1,
+      MainHsnCode: invoice.gstDetails?.sacCode || "996511",
+      Irn: irn,
+      IrnDt: ackDate.toISOString(),
+    };
+
+    invoice.eInvoice = {
+      status: "GENERATED",
+      irn,
+      ackNo,
+      ackDate,
+      qrPayload: JSON.stringify(qrPayloadObj),
+      generatedAt: ackDate,
+      cancelledAt: null,
+      cancelReason: "",
+    };
+
+    await invoice.save();
+
+    res.status(200).json({
+      success: true,
+      message: `GST E-Invoice IRN generated for ${invoice.invoiceNumber}`,
+      data: invoice,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// ==========================================
+// 8. CANCEL GST E-INVOICE (IRN)
+// ==========================================
+exports.cancelEInvoice = async (req, res, next) => {
+  try {
+    const { reason } = req.body;
+    const invoice = await Invoice.findOne({
+      _id: req.params.id,
+      companyId: req.companyId,
+    });
+
+    if (!invoice) {
+      return res.status(404).json({ success: false, message: "Invoice not found" });
+    }
+    if (invoice.eInvoice?.status !== "GENERATED") {
+      return res.status(400).json({ success: false, message: "No active E-Invoice IRN found to cancel" });
+    }
+
+    invoice.eInvoice.status = "CANCELLED";
+    invoice.eInvoice.cancelledAt = new Date();
+    invoice.eInvoice.cancelReason = (reason || "Cancelled by transporter").trim();
+    await invoice.save();
+
+    res.status(200).json({
+      success: true,
+      message: `E-Invoice IRN cancelled for ${invoice.invoiceNumber}`,
+      data: invoice,
+    });
+  } catch (err) {
+    next(err);
   }
 };

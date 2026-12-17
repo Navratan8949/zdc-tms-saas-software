@@ -94,7 +94,17 @@ const getModuleIcon = (id = "") => {
 export default function UsersPage() {
   const currentUser = useSelector(selectUser);
   const companyModules = currentUser?.companyId?.enabledModules || [];
+  const companyEnabledRoles = currentUser?.companyId?.enabledRoles;
   const isSuperAdmin = currentUser?.role === "SUPER_ADMIN";
+
+  const allowedStaffRoles = useMemo(() => {
+    if (isSuperAdmin || !Array.isArray(companyEnabledRoles)) {
+      return TMS_STAFF_ROLES;
+    }
+    return TMS_STAFF_ROLES.filter((r) => companyEnabledRoles.includes(r.value));
+  }, [isSuperAdmin, companyEnabledRoles]);
+
+  const isSoloOwnerMode = !isSuperAdmin && allowedStaffRoles.length === 0;
 
   const allowedPermissions = useMemo(() => {
     return TMS_MODULE_PERMISSIONS.filter((mod) => {
@@ -585,6 +595,18 @@ export default function UsersPage() {
         </div>
       </div>
 
+      {isSoloOwnerMode && (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-4 flex items-center gap-3 text-xs text-amber-900">
+          <Shield className="size-5 text-amber-600 shrink-0" />
+          <div>
+            <p className="font-extrabold">Solo Owner Mode Active</p>
+            <p className="text-[11px] text-amber-800">
+              Your company plan is configured for Solo Owner operation (no additional staff roles like Accountant, Dispatcher, or Branch Manager are enabled). Contact Super Admin if you want to enable staff roles.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Filters Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3 flex-1">
@@ -605,7 +627,7 @@ export default function UsersPage() {
             className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 shadow-sm focus:outline-none cursor-pointer"
           >
             <option value="">All Roles</option>
-            {TMS_STAFF_ROLES.map((r) => (
+            {allowedStaffRoles.map((r) => (
               <option key={r.value} value={r.value}>
                 {r.label}
               </option>
@@ -614,8 +636,17 @@ export default function UsersPage() {
         </div>
 
         <Button
-          onClick={() => setCreateModalOpen(true)}
-          disabled={isQuotaReached}
+          onClick={() => {
+            if (isSoloOwnerMode) {
+              toast.error("Solo Owner Mode: No staff roles enabled. Contact Super Admin.");
+              return;
+            }
+            if (allowedStaffRoles[0] && !allowedStaffRoles.some((r) => r.value === createForm.role)) {
+              setCreateForm((prev) => ({ ...prev, role: allowedStaffRoles[0].value }));
+            }
+            setCreateModalOpen(true);
+          }}
+          disabled={isQuotaReached || isSoloOwnerMode}
           className="rounded-xl bg-blue-600 text-xs font-bold text-white hover:bg-blue-700 shadow-sm flex items-center gap-1.5"
         >
           <Plus className="size-4" /> Add Staff Member
@@ -719,7 +750,7 @@ export default function UsersPage() {
                   value={createForm.role}
                   onChange={(e) => handleCreateRoleChange(e.target.value)}
                 >
-                  {TMS_STAFF_ROLES.map((r) => (
+                  {allowedStaffRoles.map((r) => (
                     <option key={r.value} value={r.value}>
                       {r.label}
                     </option>
@@ -913,7 +944,7 @@ export default function UsersPage() {
                   value={editForm.role}
                   onChange={(e) => handleEditRoleChange(e.target.value)}
                 >
-                  {TMS_STAFF_ROLES.map((r) => (
+                  {allowedStaffRoles.map((r) => (
                     <option key={r.value} value={r.value}>
                       {r.label}
                     </option>

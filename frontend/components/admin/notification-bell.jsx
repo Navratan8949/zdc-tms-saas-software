@@ -158,6 +158,8 @@ export function NotificationBell() {
                 <p className="text-[10px] text-slate-400 font-medium">
                   {unreadCount > 0
                     ? `${unreadCount} unread alert${unreadCount !== 1 ? "s" : ""} require action`
+                    : alertsData.alerts.length > 0
+                    ? `${alertsData.alerts.length} alert${alertsData.alerts.length !== 1 ? "s" : ""} (all read)`
                     : "All clear — no pending alerts"}
                 </p>
               </div>

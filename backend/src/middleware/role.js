@@ -1,10 +1,10 @@
 const DEFAULT_ROLE_PERMISSIONS = {
-  BOOKING_OPERATOR: ["bookings", "lrs", "masters"],
-  DISPATCHER: ["bookings", "lrs", "trips", "fleet"],
-  ACCOUNTANT: ["invoices", "expenses", "masters", "reports"],
+  BOOKING_OPERATOR: ["bookings", "lrs", "masters", "eway_bill", "detention"],
+  DISPATCHER: ["bookings", "lrs", "trips", "fleet", "eway_bill", "detention"],
+  ACCOUNTANT: ["invoices", "expenses", "masters", "reports", "eway_bill", "detention", "credit_debit_notes", "cashbook"],
   FLEET_MANAGER: ["fleet", "trips", "masters"],
   INVENTORY_MANAGER: ["fleet"],
-  HR_MANAGER: ["staff", "fleet"],
+  HR_MANAGER: ["staff", "labour", "fleet"],
   BRANCH_MANAGER: [
     "bookings",
     "lrs",
@@ -14,6 +14,11 @@ const DEFAULT_ROLE_PERMISSIONS = {
     "expenses",
     "masters",
     "reports",
+    "labour",
+    "eway_bill",
+    "detention",
+    "credit_debit_notes",
+    "cashbook",
   ],
 };
 
@@ -31,6 +36,59 @@ const authorizeRoles = (...roles) => {
     }
     next();
   };
+};
+
+const PERMISSION_EQUIVALENTS = {
+  invoices: [
+    "invoices",
+    "accounts_invoices",
+    "accounts_receipts",
+    "accounts_ledgers",
+    "accounts_settlements",
+  ],
+  trips: [
+    "trips",
+    "trips_dispatches",
+    "trips_radar",
+    "trips_fastag",
+    "trips_claims",
+    "trips_market",
+  ],
+  fleet: [
+    "fleet",
+    "fleet_vehicles",
+    "fleet_compliance",
+    "fleet_drivers",
+    "fleet_payroll",
+    "fleet_fuel",
+    "fleet_maintenance",
+    "fleet_tires",
+    "fleet_inventory",
+  ],
+  expenses: [
+    "expenses",
+    "expenses_office",
+    "expenses_trip",
+    "expenses_loans",
+    "cashbook",
+  ],
+  masters: [
+    "masters",
+    "masters_parties",
+    "masters_commodities",
+    "masters_routes",
+    "masters_brokers",
+    "masters_contracts",
+  ],
+  reports: [
+    "reports",
+    "reports_gstr1",
+    "reports_tds",
+    "reports_aging",
+    "reports_pnl",
+    "reports_broker",
+  ],
+  staff: ["staff", "hr"],
 };
 
 /**
@@ -56,7 +114,10 @@ const checkPermission = (permission) => {
         ? req.user.permissions
         : DEFAULT_ROLE_PERMISSIONS[req.user.role] || [];
 
-    if (!effectivePerms.includes(permission)) {
+    const accepted = PERMISSION_EQUIVALENTS[permission] || [permission];
+    const hasPerm = accepted.some((p) => effectivePerms.includes(p));
+
+    if (!hasPerm) {
       return res.status(403).json({
         success: false,
         message: `Forbidden: Missing required permission '${permission}'.`,

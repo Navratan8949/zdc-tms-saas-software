@@ -452,9 +452,19 @@ exports.getCustomerLedger = async (req, res) => {
       };
     }
 
-    const [invoices, receipts] = await Promise.all([
+    const CreditDebitNote = require("../models/CreditDebitNote");
+    const noteQuery = { companyId, partyId: party._id, status: "ISSUED" };
+    if (startDate && endDate) {
+      noteQuery.noteDate = {
+        $gte: new Date(startDate),
+        $lte: new Date(endDate),
+      };
+    }
+
+    const [invoices, receipts, creditDebitNotes] = await Promise.all([
       Invoice.find(invQuery).sort({ invoiceDate: 1 }),
       Receipt.find(recQuery).sort({ receiptDate: 1 }),
+      CreditDebitNote.find(noteQuery).sort({ noteDate: 1 }),
     ]);
 
     // Merge into chronological transaction ledger
@@ -485,6 +495,20 @@ exports.getCustomerLedger = async (req, res) => {
         credit: rec.totalSettledAmount,
         tdsDeducted: rec.tdsAmount,
         status: rec.status,
+      });
+    });
+
+    creditDebitNotes.forEach((n) => {
+      const isCredit = n.noteType === "CREDIT_NOTE";
+      ledger.push({
+        date: n.noteDate,
+        docType: n.noteType,
+        docNumber: n.noteNumber,
+        docId: n._id,
+        description: `${isCredit ? "Credit Note" : "Debit Note"} vs ${n.invoiceNumber} (${n.reasonCategory?.replace(/_/g, " ")})`,
+        debit: isCredit ? 0 : n.netNoteAmount,
+        credit: isCredit ? n.netNoteAmount : 0,
+        status: n.status,
       });
     });
 

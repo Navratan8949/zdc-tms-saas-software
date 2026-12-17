@@ -475,16 +475,27 @@
   padding: 12px 0;
 }
 
-.tms-landing .tick div {
-  display: inline-block;
-  animation: tms-mq 40s linear infinite;
+.tms-landing .tick .tick-track {
+  display: flex;
+  width: max-content;
+  animation: tms-mq 36s linear infinite;
+}
+
+.tms-landing .tick .tick-group {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
 }
 
 .tms-landing .tick span {
   margin: 0 26px;
+  white-space: nowrap;
 }
 
 @keyframes tms-mq {
+  from {
+    transform: translateX(0);
+  }
   to {
     transform: translateX(-50%);
   }

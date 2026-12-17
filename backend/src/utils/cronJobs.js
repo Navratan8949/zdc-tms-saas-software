@@ -15,6 +15,7 @@ const Quotation = require("../models/Quotation");
 const VehicleLoan = require("../models/VehicleLoan");
 const User = require("../models/User");
 const { sendLoanEmiAlertEmail, isSmtpConfigured } = require("../services/email.service");
+const { hasCompanyModule } = require("../middleware/tenant");
 
 /**
  * Helper: Days between today and a future/past date.
@@ -370,14 +371,14 @@ async function scanExpiringEwayBills(companyId) {
 
   const lrs = await LorryReceipt.find({
     companyId,
-    status: { $in: ["GENERATED", "LOADED", "IN_TRANSIT"] },
+    status: { $in: ["GENERATED", "LOADED", "IN_TRANSIT", "DISPATCHED"] },
     eWayBillExpiry: { $ne: null, $lte: next24h },
   }).select("lrNumber eWayBillNumber eWayBillExpiry destinationCity");
 
   let count = 0;
   for (const lr of lrs) {
     const hoursLeft = Math.floor((new Date(lr.eWayBillExpiry) - now) / (1000 * 60 * 60));
-    const severity = hoursLeft <= 6 ? "CRITICAL" : "WARNING";
+    const severity = hoursLeft <= 8 ? "CRITICAL" : "WARNING";
     const statusText =
       hoursLeft < 0 ? `EXPIRED ${Math.abs(hoursLeft)}h ago` : `expires in ${hoursLeft}h`;
 
@@ -386,9 +387,9 @@ async function scanExpiringEwayBills(companyId) {
       alertKey: `eway-expiry-${lr._id}`,
       category: "COMPLIANCE",
       severity,
-      title: `E-Way Bill ${hoursLeft < 0 ? "Expired" : "Expiring"}: ${lr.lrNumber}`,
+      title: `E-Way Bill ${hoursLeft < 0 ? "Expired" : hoursLeft <= 8 ? "Critical (<8h)" : "Expiring"}: ${lr.lrNumber}`,
       message: `E-Way Bill ${lr.eWayBillNumber || ""} for LR ${lr.lrNumber} (${lr.destinationCity}) ${statusText}. Extend immediately to avoid GST penalty.`,
-      link: "/admin/lrs",
+      link: "/admin/trips/eway-bills",
       entityType: "LR",
       entityId: lr._id,
     });
@@ -399,6 +400,35 @@ async function scanExpiringEwayBills(companyId) {
     companyId,
     /^eway-expiry-/,
     lrs.map((l) => l._id)
+  );
+
+  // Part-B Pending alerts for in-transit LRs with E-Way Bill
+  const partBPendingLRs = await LorryReceipt.find({
+    companyId,
+    status: { $in: ["LOADED", "IN_TRANSIT", "DISPATCHED"] },
+    eWayBillNumber: { $ne: "" },
+    $or: [{ eWayBillPartBVehicle: "" }, { eWayBillPartBVehicle: null }],
+  }).select("lrNumber eWayBillNumber destinationCity");
+
+  for (const lr of partBPendingLRs) {
+    await upsertAlert({
+      companyId,
+      alertKey: `eway-partb-${lr._id}`,
+      category: "COMPLIANCE",
+      severity: "WARNING",
+      title: `E-Way Bill Part-B Pending: ${lr.lrNumber}`,
+      message: `LR ${lr.lrNumber} (${lr.eWayBillNumber}) is in transit to ${lr.destinationCity || "destination"} without Part-B vehicle update.`,
+      link: "/admin/trips/eway-bills",
+      entityType: "LR",
+      entityId: lr._id,
+    });
+    count++;
+  }
+
+  await cleanupResolvedAlerts(
+    companyId,
+    /^eway-partb-/,
+    partBPendingLRs.map((l) => l._id)
   );
   return count;
 }
@@ -759,7 +789,7 @@ async function runDailyAlertScan() {
   try {
     const companies = await Company.find({
       status: { $in: ["ACTIVE", "TRIAL"] },
-    }).select("_id name email status trialEndsAt subscriptionEndsAt");
+    }).select("_id name email status trialEndsAt subscriptionEndsAt enabledModules");
     console.log(`[CRON] Found ${companies.length} active/trial companies`);
 
     let totalAlerts = 0;
@@ -767,6 +797,7 @@ async function runDailyAlertScan() {
 
     for (const company of companies) {
       try {
+        const allow = (mod) => hasCompanyModule(company, mod);
         const [
           complianceCount,
           driverCount,
@@ -779,16 +810,16 @@ async function runDailyAlertScan() {
           hrQuoteSaasCount,
           loanEmiCount,
         ] = await Promise.all([
-          scanVehicleCompliance(company._id),
-          scanDriverLicenses(company._id),
-          scanOverdueInvoices(company._id),
-          scanPendingPOD(company._id),
-          scanDelayedTrips(company._id),
-          scanExpiringEwayBills(company._id),
-          scanBookingsAndSettlements(company._id),
-          scanMaintenanceAndInventory(company._id),
-          scanHRQuotesAndSaaS(company),
-          scanVehicleLoanEmis(company),
+          allow("FLEET_COMPLIANCE") ? scanVehicleCompliance(company._id) : cleanupResolvedAlerts(company._id, /^veh-comp-/, []).then(() => 0),
+          allow("FLEET_DRIVERS") ? scanDriverLicenses(company._id) : cleanupResolvedAlerts(company._id, /^drv-dl-/, []).then(() => 0),
+          allow("BILLING") ? scanOverdueInvoices(company._id) : cleanupResolvedAlerts(company._id, /^inv-overdue-/, []).then(() => 0),
+          allow("DELIVERY") ? scanPendingPOD(company._id) : cleanupResolvedAlerts(company._id, /^pod-pending-/, []).then(() => 0),
+          allow("TRIPS") ? scanDelayedTrips(company._id) : cleanupResolvedAlerts(company._id, /^trip-delay-/, []).then(() => 0),
+          allow("EWAY_BILL") ? scanExpiringEwayBills(company._id) : cleanupResolvedAlerts(company._id, /^eway-/, []).then(() => 0),
+          (allow("BOOKING") || allow("BILLING_SETTLEMENTS")) ? scanBookingsAndSettlements(company._id) : Promise.resolve(0),
+          (allow("MAINTENANCE") || allow("INVENTORY")) ? scanMaintenanceAndInventory(company._id) : Promise.resolve(0),
+          (allow("PAYROLL_HR") || allow("QUOTATION")) ? scanHRQuotesAndSaaS(company) : Promise.resolve(0),
+          allow("EXPENSES_LOANS") ? scanVehicleLoanEmis(company) : cleanupResolvedAlerts(company._id, /^loan-emi-/, []).then(() => 0),
         ]);
         const companyTotal =
           complianceCount +

@@ -160,6 +160,20 @@ const invoiceSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    eInvoice: {
+      status: {
+        type: String,
+        enum: ["NOT_GENERATED", "GENERATED", "CANCELLED"],
+        default: "NOT_GENERATED",
+      },
+      irn: { type: String, trim: true, default: "" },
+      ackNo: { type: String, trim: true, default: "" },
+      ackDate: { type: Date, default: null },
+      qrPayload: { type: String, default: "" },
+      generatedAt: { type: Date, default: null },
+      cancelledAt: { type: Date, default: null },
+      cancelReason: { type: String, trim: true, default: "" },
+    },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

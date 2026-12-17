@@ -28,6 +28,8 @@ import {
   AVAILABLE_TMS_MODULES,
   ALL_MODULE_IDS,
   MODULE_PRESETS,
+  AVAILABLE_STAFF_ROLES,
+  ALL_STAFF_ROLE_IDS,
 } from "@/lib/tms-modules";
 import {
   Plus,
@@ -148,6 +150,85 @@ function ModuleSelectorSection({ selectedModules = [], onChange }) {
   );
 }
 
+function RoleSelectorSection({ selectedRoles = [], onChange }) {
+  const toggleRole = (id) => {
+    if (selectedRoles.includes(id)) {
+      onChange(selectedRoles.filter((r) => r !== id));
+    } else {
+      onChange([...selectedRoles, id]);
+    }
+  };
+
+  return (
+    <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-2.5">
+        <div>
+          <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+            <ShieldCheck className="size-3.5 text-emerald-600" />
+            Allowed Staff Roles ({selectedRoles.length} / {AVAILABLE_STAFF_ROLES.length} Enabled)
+          </span>
+          <p className="text-[11px] text-slate-500">
+            Select which roles this company can create. Uncheck all for a Solo Owner (only Company Admin).
+          </p>
+        </div>
+
+        <div className="flex items-center gap-1.5 text-xs">
+          <button
+            type="button"
+            onClick={() => onChange([...ALL_STAFF_ROLE_IDS])}
+            className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100 transition"
+          >
+            All ({ALL_STAFF_ROLE_IDS.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => onChange(["BOOKING_OPERATOR", "DISPATCHER", "DRIVER"])}
+            className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100 transition"
+          >
+            Ops Only (3)
+          </button>
+          <button
+            type="button"
+            onClick={() => onChange([])}
+            className="rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-bold text-rose-700 hover:bg-rose-100 transition"
+          >
+            Solo Owner (0)
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        {AVAILABLE_STAFF_ROLES.map((role) => {
+          const isChecked = selectedRoles.includes(role.id);
+          return (
+            <label
+              key={role.id}
+              className={`flex items-start gap-2.5 p-2 rounded-lg border cursor-pointer transition text-xs select-none ${
+                isChecked
+                  ? "bg-white border-emerald-400 shadow-xs text-slate-900 ring-1 ring-emerald-400/20"
+                  : "bg-slate-100/60 border-slate-200 text-slate-400 hover:bg-white"
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={isChecked}
+                onChange={() => toggleRole(role.id)}
+                className="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+              />
+              <div className="flex-1 min-w-0">
+                <span className={`font-bold block ${isChecked ? "text-slate-900" : "text-slate-500"}`}>
+                  {role.label}
+                </span>
+                <p className="text-[10px] text-slate-500 truncate">{role.desc}</p>
+              </div>
+            </label>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default function SuperAdminTenantsPage() {
   const router = useRouter();
   const dispatch = useDispatch();
@@ -213,6 +294,8 @@ export default function SuperAdminTenantsPage() {
     ownerPhone: "",
     branchName: "Head Office",
     branchCode: "HQ",
+    enabledModules: [...ALL_MODULE_IDS],
+    enabledRoles: [...ALL_STAFF_ROLE_IDS],
     limits: { maxBranches: 20, maxUsers: 100, maxVehicles: 200 },
   });
 
@@ -229,6 +312,7 @@ export default function SuperAdminTenantsPage() {
     pan: "",
     plan: "3_MONTHS",
     enabledModules: [...ALL_MODULE_IDS],
+    enabledRoles: [...ALL_STAFF_ROLE_IDS],
     limits: { maxBranches: 20, maxUsers: 100, maxVehicles: 200 },
   });
 
@@ -322,6 +406,9 @@ export default function SuperAdminTenantsPage() {
         Array.isArray(tenant.enabledModules) && tenant.enabledModules.length > 0
           ? tenant.enabledModules
           : [...ALL_MODULE_IDS],
+      enabledRoles: Array.isArray(tenant.enabledRoles)
+        ? tenant.enabledRoles
+        : [...ALL_STAFF_ROLE_IDS],
       limits: {
         maxBranches: tenant.limits?.maxBranches || 2,
         maxUsers: tenant.limits?.maxUsers || 10,
@@ -699,8 +786,14 @@ export default function SuperAdminTenantsPage() {
 
             {/* Modular Features Gating Selection */}
             <ModuleSelectorSection
-              selectedModules={form.enabledModules}
+              selectedModules={form.enabledModules || ALL_MODULE_IDS}
               onChange={(mods) => setForm({ ...form, enabledModules: mods })}
+            />
+
+            {/* Allowed Staff Roles Selection */}
+            <RoleSelectorSection
+              selectedRoles={form.enabledRoles ?? ALL_STAFF_ROLE_IDS}
+              onChange={(roles) => setForm({ ...form, enabledRoles: roles })}
             />
 
             <div className="border-t border-slate-100 pt-3">
@@ -947,6 +1040,12 @@ export default function SuperAdminTenantsPage() {
             <ModuleSelectorSection
               selectedModules={editForm.enabledModules}
               onChange={(mods) => setEditForm({ ...editForm, enabledModules: mods })}
+            />
+
+            {/* Allowed Staff Roles Selection */}
+            <RoleSelectorSection
+              selectedRoles={editForm.enabledRoles ?? ALL_STAFF_ROLE_IDS}
+              onChange={(roles) => setEditForm({ ...editForm, enabledRoles: roles })}
             />
 
             <div className="flex justify-end gap-3 pt-3">

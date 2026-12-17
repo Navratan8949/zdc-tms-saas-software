@@ -386,7 +386,8 @@ exports.createDriverPayroll = async (req, res) => {
 exports.getDriverPayrollById = async (req, res) => {
   try {
     const { id } = req.params;
-    const payroll = await DriverPayroll.findById(id)
+    const companyId = req.companyId || req.user?.companyId?._id || req.user?.companyId;
+    const payroll = await DriverPayroll.findOne({ _id: id, companyId })
       .populate("branchId", "name branchCode city address gstin phone")
       .populate("driverId", "name phone licenseNumber bloodGroup assignedVehicleNumber")
       .populate("createdBy", "name email");
@@ -407,8 +408,9 @@ exports.updateDriverPayroll = async (req, res) => {
   try {
     const { id } = req.params;
     const { earnings, deductions, netSalary, paymentStatus, paymentDetails, remarks } = req.body;
+    const companyId = req.companyId || req.user?.companyId?._id || req.user?.companyId;
 
-    const payroll = await DriverPayroll.findById(id);
+    const payroll = await DriverPayroll.findOne({ _id: id, companyId });
     if (!payroll) {
       return res.status(404).json({ success: false, message: "Payroll voucher not found" });
     }
@@ -452,8 +454,9 @@ exports.payDriverPayroll = async (req, res) => {
   try {
     const { id } = req.params;
     const { paymentMode = "BANK_TRANSFER", transactionRef, bankName, accountNumber, paidDate } = req.body;
+    const companyId = req.companyId || req.user?.companyId?._id || req.user?.companyId;
 
-    const payroll = await DriverPayroll.findById(id);
+    const payroll = await DriverPayroll.findOne({ _id: id, companyId });
     if (!payroll) {
       return res.status(404).json({ success: false, message: "Payroll voucher not found" });
     }
@@ -501,12 +504,13 @@ exports.cancelDriverPayroll = async (req, res) => {
   try {
     const { id } = req.params;
     const { cancellationReason } = req.body;
+    const companyId = req.companyId || req.user?.companyId?._id || req.user?.companyId;
 
     if (!cancellationReason) {
       return res.status(400).json({ success: false, message: "Cancellation reason is required" });
     }
 
-    const payroll = await DriverPayroll.findById(id);
+    const payroll = await DriverPayroll.findOne({ _id: id, companyId });
     if (!payroll) {
       return res.status(404).json({ success: false, message: "Payroll voucher not found" });
     }

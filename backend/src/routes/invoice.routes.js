@@ -31,4 +31,20 @@ router.post(
   invoiceController.cancelInvoice
 );
 
+router.post(
+  "/:id/einvoice",
+  requireCompanyModule("EWAY_BILL"),
+  checkPermission("eway_bill"),
+  authorizeRoles("SUPER_ADMIN", "COMPANY_ADMIN", "BRANCH_MANAGER", "ACCOUNTANT"),
+  invoiceController.generateEInvoice
+);
+
+router.post(
+  "/:id/einvoice/cancel",
+  requireCompanyModule("EWAY_BILL"),
+  checkPermission("eway_bill"),
+  authorizeRoles("SUPER_ADMIN", "COMPANY_ADMIN", "BRANCH_MANAGER", "ACCOUNTANT"),
+  invoiceController.cancelEInvoice
+);
+
 module.exports = router;

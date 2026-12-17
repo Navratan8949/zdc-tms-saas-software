@@ -58,6 +58,13 @@ const MODULE_EQUIVALENTS = {
   ],
 };
 
+const hasCompanyModule = (company, moduleName) => {
+  if (!company || !Array.isArray(company.enabledModules)) return true;
+  const enabledModules = company.enabledModules;
+  const accepted = MODULE_EQUIVALENTS[moduleName] || [moduleName];
+  return accepted.some((m) => enabledModules.includes(m));
+};
+
 /**
  * Middleware to enforce company-level modular feature gating.
  * Verifies that the tenant has purchased/activated the requested feature module
@@ -75,10 +82,7 @@ const requireCompanyModule = (moduleName) => {
       return next();
     }
 
-    const enabledModules = req.company.enabledModules || [];
-    const accepted = MODULE_EQUIVALENTS[moduleName] || [moduleName];
-    const isEnabled = accepted.some((m) => enabledModules.includes(m));
-    if (!isEnabled) {
+    if (!hasCompanyModule(req.company, moduleName)) {
       return res.status(403).json({
         success: false,
         message: `The '${moduleName}' feature is not enabled for your company subscription plan. Please contact your administrator to activate this module.`,
@@ -91,4 +95,4 @@ const requireCompanyModule = (moduleName) => {
   };
 };
 
-module.exports = { checkBranchAccess, requireCompanyModule };
+module.exports = { checkBranchAccess, requireCompanyModule, hasCompanyModule };

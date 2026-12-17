@@ -11,6 +11,7 @@ const DriverPayroll = require("../models/DriverPayroll");
 const Company = require("../models/Company");
 const NotificationLog = require("../models/NotificationLog");
 const InAppAlert = require("../models/InAppAlert");
+const DetentionRecord = require("../models/DetentionRecord");
 const { runDailyAlertScan } = require("../utils/cronJobs");
 const {
   cleanPhone,
@@ -22,6 +23,31 @@ const {
   formatDriverPayrollMessage,
 } = require("../utils/whatsappTemplateEngine");
 const { logAudit } = require("../utils/auditLogger");
+const { hasCompanyModule } = require("../middleware/tenant");
+
+const ALERT_PREFIX_TO_MODULE = [
+  { prefix: "eway-", module: "EWAY_BILL" },
+  { prefix: "detention-", module: "DETENTION" },
+  { prefix: "loan-emi-", module: "EXPENSES_LOANS" },
+  { prefix: "veh-comp-", module: "FLEET_COMPLIANCE" },
+  { prefix: "drv-dl-", module: "FLEET_DRIVERS" },
+  { prefix: "inv-overdue-", module: "BILLING" },
+  { prefix: "pod-pending-", module: "DELIVERY" },
+  { prefix: "trip-delay-", module: "TRIPS" },
+  { prefix: "part-stock-", module: "INVENTORY" },
+  { prefix: "maint-", module: "MAINTENANCE" },
+  { prefix: "booking-wait-", module: "BOOKING" },
+  { prefix: "trip-settle-", module: "BILLING_SETTLEMENTS" },
+  { prefix: "quote-exp-", module: "QUOTATION" },
+  { prefix: "leave-pending-", module: "PAYROLL_HR" },
+];
+
+function isAlertAllowedForCompany(company, alertKey = "") {
+  if (!company || !Array.isArray(company.enabledModules)) return true;
+  const match = ALERT_PREFIX_TO_MODULE.find((m) => String(alertKey).startsWith(m.prefix));
+  if (!match) return true;
+  return hasCompanyModule(company, match.module);
+}
 
 exports.getOperationalAlerts = async (req, res) => {
   try {
@@ -181,27 +207,73 @@ exports.getOperationalAlerts = async (req, res) => {
       }
     });
 
-    // 4. Expiring / Expired E-Way Bills (Next 24h)
+    // 4. Expiring / Expired E-Way Bills (Next 24h) & Part-B Pending
     const next24h = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-    const expiringLRs = await LorryReceipt.find({
-      companyId,
-      status: { $in: ["GENERATED", "LOADED", "IN_TRANSIT"] },
-      eWayBillExpiry: { $ne: null, $lte: next24h },
-    })
-      .select("lrNumber eWayBillNumber eWayBillExpiry destinationCity")
-      .limit(10)
-      .lean();
+    const [expiringLRs, partBPendingLRs] = await Promise.all([
+      LorryReceipt.find({
+        companyId,
+        status: { $in: ["GENERATED", "LOADED", "IN_TRANSIT", "DISPATCHED"] },
+        eWayBillExpiry: { $ne: null, $lte: next24h },
+      })
+        .select("lrNumber eWayBillNumber eWayBillExpiry destinationCity")
+        .limit(10)
+        .lean(),
+      LorryReceipt.find({
+        companyId,
+        status: { $in: ["LOADED", "IN_TRANSIT", "DISPATCHED"] },
+        eWayBillNumber: { $ne: "" },
+        $or: [{ eWayBillPartBVehicle: "" }, { eWayBillPartBVehicle: null }],
+      })
+        .select("lrNumber eWayBillNumber destinationCity")
+        .limit(8)
+        .lean(),
+    ]);
 
     expiringLRs.forEach((lr) => {
       const hoursLeft = Math.floor((new Date(lr.eWayBillExpiry) - now) / (1000 * 60 * 60));
       alerts.push({
         id: `eway-exp-${lr._id}`,
         category: "COMPLIANCE",
-        severity: hoursLeft <= 6 ? "CRITICAL" : "WARNING",
-        title: hoursLeft < 0 ? `E-Way Bill Expired` : `E-Way Bill Expiring`,
+        severity: hoursLeft <= 8 ? "CRITICAL" : "WARNING",
+        title: hoursLeft < 0 ? `E-Way Bill Expired` : hoursLeft <= 8 ? `E-Way Bill Critical (<8h)` : `E-Way Bill Expiring`,
         message: `LR ${lr.lrNumber} (${lr.eWayBillNumber || "EWB"}) ${hoursLeft < 0 ? `expired ${Math.abs(hoursLeft)}h ago` : `expires in ${hoursLeft}h`}.`,
-        link: "/admin/lrs",
+        link: "/admin/trips/eway-bills",
         timestamp: lr.eWayBillExpiry,
+      });
+    });
+
+    partBPendingLRs.forEach((lr) => {
+      alerts.push({
+        id: `eway-partb-${lr._id}`,
+        category: "COMPLIANCE",
+        severity: "WARNING",
+        title: `E-Way Bill Part-B Pending`,
+        message: `LR ${lr.lrNumber} (${lr.eWayBillNumber}) is in transit to ${lr.destinationCity || "destination"} without Part-B vehicle update.`,
+        link: "/admin/trips/eway-bills",
+        timestamp: now,
+      });
+    });
+
+    // 4b. Open Detention / Halting > 24h
+    const openDetentions = await DetentionRecord.find({
+      companyId,
+      status: "OPEN",
+      arrivedAt: { $lte: new Date(now.getTime() - 24 * 60 * 60 * 1000) },
+    })
+      .select("vehicleNumber locationCity pointType arrivedAt ratePerDay")
+      .limit(8)
+      .lean();
+
+    openDetentions.forEach((d) => {
+      const waitHrs = Math.round((now.getTime() - new Date(d.arrivedAt).getTime()) / (1000 * 60 * 60));
+      alerts.push({
+        id: `detention-${d._id}`,
+        category: "OPERATIONS",
+        severity: waitHrs >= 48 ? "CRITICAL" : "WARNING",
+        title: `Truck Halting / Detention (${waitHrs}h)`,
+        message: `${d.vehicleNumber} waiting at ${d.locationCity || d.pointType} for ${waitHrs}h (₹${d.ratePerDay}/day).`,
+        link: "/admin/trips/detention",
+        timestamp: d.arrivedAt,
       });
     });
 
@@ -596,10 +668,12 @@ exports.getInAppAlerts = async (req, res) => {
     }
 
     // Fetch all non-expired alerts for this company (read + unread for the bell dropdown)
-    const alerts = await InAppAlert.find({ companyId })
+    const rawAlerts = await InAppAlert.find({ companyId })
       .sort({ isRead: 1, severity: 1, createdAt: -1 })
-      .limit(100)
+      .limit(120)
       .lean();
+
+    const alerts = rawAlerts.filter((a) => isAlertAllowedForCompany(req.company, a.alertKey));
 
     // Sort: CRITICAL (0) > WARNING (1) > INFO (2), then unread first
     const severityOrder = { CRITICAL: 0, WARNING: 1, INFO: 2 };

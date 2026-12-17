@@ -30,6 +30,9 @@ import {
   Landmark,
   PanelLeftClose,
   PanelLeftOpen,
+  HardHat,
+  QrCode,
+  Clock,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { selectUser, clearUser } from "@/redux/features/userSlice";
@@ -56,6 +59,7 @@ export const ADMIN_NAV = [
   { href: "/admin/branches", label: "Branches & Hubs", icon: MapPin, module: "BRANCHES" },
   { href: "/admin/users", label: "Staff & Operators", icon: Users, module: "STAFF" },
   { href: "/admin/hr", label: "Staff Attendance & HR", icon: UserCheck, module: "PAYROLL_HR" },
+  { href: "/admin/labour", label: "Labour & Hamal", icon: HardHat, module: "LABOUR" },
   { href: "/admin/bookings", label: "Bookings", icon: Package, module: "BOOKING" },
   { href: "/admin/quotations", label: "Quotations & Tenders", icon: FileSpreadsheet, module: "QUOTATION" },
   { href: "/admin/lrs", label: "LR / Bilty", icon: FileText, module: "LR" },
@@ -69,6 +73,8 @@ export const ADMIN_NAV = [
       { href: "/admin/trips/fastag", label: "FASTag Toll Radar", icon: Receipt, module: "FASTAG" },
       { href: "/admin/trips/claims", label: "e-PODs & Claims Center", icon: ShieldCheck, module: "DELIVERY" },
       { href: "/admin/trips/market", label: "Market Truck Challans", icon: FileText, module: "MARKET_CHALLAN" },
+      { href: "/admin/trips/eway-bills", label: "E-Way Bill & E-Invoice", icon: QrCode, module: "EWAY_BILL" },
+      { href: "/admin/trips/detention", label: "Detention & Halting", icon: Clock, module: "DETENTION" },
     ],
   },
   {
@@ -95,6 +101,7 @@ export const ADMIN_NAV = [
       { href: "/admin/accounts/receipts", label: "Money Receipts & TDS", icon: WalletCards, module: "BILLING_RECEIPTS" },
       { href: "/admin/accounts/ledgers", label: "Customer Ledgers", icon: Users, module: "BILLING_LEDGERS" },
       { href: "/admin/accounts/settlements", label: "Trip Sheet Settlements", icon: FileText, module: "BILLING_SETTLEMENTS" },
+      { href: "/admin/accounts/notes", label: "Credit & Debit Notes", icon: FileSpreadsheet, module: "CREDIT_DEBIT_NOTES" },
     ],
   },
   {
@@ -105,6 +112,7 @@ export const ADMIN_NAV = [
       { href: "/admin/expenses/office", label: "Office & Branch Expenses", icon: Building2, module: "EXPENSES" },
       { href: "/admin/expenses/trip", label: "Direct Trip Expenses", icon: Truck, module: "EXPENSES_TRIP" },
       { href: "/admin/expenses/loans", label: "Loans & EMIs", icon: Landmark, module: "EXPENSES_LOANS" },
+      { href: "/admin/expenses/cashbook", label: "Branch Daily Cashbook", icon: WalletCards, module: "CASHBOOK" },
     ],
   },
   {

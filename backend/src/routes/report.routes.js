@@ -3,6 +3,7 @@ const router = express.Router();
 const reportController = require("../controllers/report.controller");
 const isAuthenticated = require("../middleware/auth");
 const { authorizeRoles, DEFAULT_ROLE_PERMISSIONS } = require("../middleware/role");
+const { requireCompanyModule } = require("../middleware/tenant");
 
 const requireAnyReportModule = (req, res, next) => {
   if (req.user?.role === "SUPER_ADMIN" || !req.company || !Array.isArray(req.company.enabledModules)) {
@@ -43,16 +44,17 @@ router.use(requireAnyReportModule);
 router.use(checkAnyReportPermission);
 
 // Financial & Tax Reports
-router.get("/gstr1", reportController.getGstr1Report);
-router.get("/tds-194c", reportController.getTds194cReport);
-router.get("/aging", reportController.getCustomerAgingReport);
-router.get("/vehicle-pnl", reportController.getVehiclePnlReport);
-router.get("/company-pnl", reportController.getCompanyPnlReport);
+router.get("/gstr1", requireCompanyModule("REPORTS_GSTR1"), reportController.getGstr1Report);
+router.get("/tds-194c", requireCompanyModule("REPORTS_TDS"), reportController.getTds194cReport);
+router.get("/aging", requireCompanyModule("REPORTS_AGING"), reportController.getCustomerAgingReport);
+router.get("/vehicle-pnl", requireCompanyModule("REPORTS_PNL"), reportController.getVehiclePnlReport);
+router.get("/company-pnl", requireCompanyModule("REPORTS_PNL"), reportController.getCompanyPnlReport);
 
 // Broker Settlements
-router.get("/broker-settlements", reportController.getBrokerSettlements);
+router.get("/broker-settlements", requireCompanyModule("REPORTS_BROKER"), reportController.getBrokerSettlements);
 router.post(
   "/broker-settlements",
+  requireCompanyModule("REPORTS_BROKER"),
   authorizeRoles("SUPER_ADMIN", "COMPANY_ADMIN", "BRANCH_MANAGER", "ACCOUNTANT"),
   reportController.createBrokerSettlement
 );

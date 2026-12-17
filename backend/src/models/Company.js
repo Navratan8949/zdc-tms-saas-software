@@ -84,6 +84,19 @@ const companySchema = new mongoose.Schema(
         "VENDOR_PORTAL",
       ],
     },
+    enabledRoles: {
+      type: [String],
+      default: [
+        "BRANCH_MANAGER",
+        "BOOKING_OPERATOR",
+        "DISPATCHER",
+        "ACCOUNTANT",
+        "FLEET_MANAGER",
+        "INVENTORY_MANAGER",
+        "HR_MANAGER",
+        "DRIVER",
+      ],
+    },
     limits: {
       maxBranches: { type: Number, default: 2 },
       maxUsers: { type: Number, default: 10 },

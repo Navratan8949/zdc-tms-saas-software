@@ -31,6 +31,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import api from "@/service/api";
+import { getPageCache, setPageCache } from "@/lib/page-cache";
 
 const PLAN_PRICES = {
   "12_MONTHS": 2417,
@@ -66,17 +67,20 @@ function formatUptime(seconds) {
 }
 
 export default function SuperAdminDashboardPage() {
-  const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const cachedStats = getPageCache("super_admin_stats");
+  const [stats, setStats] = useState(cachedStats);
+  const [loading, setLoading] = useState(!cachedStats);
   const [mounted, setMounted] = useState(false);
   const [broadcast, setBroadcast] = useState({ title: "", message: "", severity: "INFO" });
   const [broadcasting, setBroadcasting] = useState(false);
 
-  async function loadStats() {
+  async function loadStats({ silent = false } = {}) {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const res = await api.get("/super-admin/stats");
-      setStats(res.data?.data || null);
+      const next = res.data?.data || null;
+      setStats(next);
+      if (next) setPageCache("super_admin_stats", next);
     } catch (err) {
       console.error("Super Admin stats error:", err);
     } finally {
@@ -86,7 +90,7 @@ export default function SuperAdminDashboardPage() {
 
   useEffect(() => {
     setMounted(true);
-    loadStats();
+    loadStats({ silent: Boolean(getPageCache("super_admin_stats")) });
   }, []);
 
   const totalTenants = stats?.tenants?.total || 0;
@@ -142,7 +146,7 @@ export default function SuperAdminDashboardPage() {
             </Link>
             <button
               type="button"
-              onClick={loadStats}
+              onClick={() => loadStats({ silent: false })}
               disabled={loading}
               className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/20 px-3 py-2 text-xs font-bold text-white ring-1 ring-white/15 transition"
             >

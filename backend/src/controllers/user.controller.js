@@ -3,6 +3,61 @@ const Company = require("../models/Company");
 const Branch = require("../models/Branch");
 const { logAudit } = require("../utils/auditLogger");
 const { deleteUploadedFileIfChanged } = require("../utils/fileCleanup");
+const { ALL_STAFF_ROLES } = require("../constants/tmsModules");
+const { hasCompanyModule } = require("../middleware/tenant");
+
+const PERMISSION_TO_COMPANY_MODULE = {
+  masters_parties: "MASTERS_PARTIES",
+  masters_commodities: "MASTERS_COMMODITIES",
+  masters_routes: "MASTERS_ROUTES",
+  masters_brokers: "MASTERS_BROKERS",
+  masters_contracts: "MASTERS_CONTRACTS",
+  branches: "BRANCHES",
+  staff: "STAFF",
+  hr: "PAYROLL_HR",
+  labour: "LABOUR",
+  bookings: "BOOKING",
+  quotations: "QUOTATION",
+  lrs: "LR",
+  trips_dispatches: "TRIPS",
+  trips_radar: "GPS",
+  trips_fastag: "FASTAG",
+  trips_claims: "DELIVERY",
+  trips_market: "MARKET_CHALLAN",
+  eway_bill: "EWAY_BILL",
+  detention: "DETENTION",
+  fleet_vehicles: "FLEET",
+  fleet_compliance: "FLEET_COMPLIANCE",
+  fleet_drivers: "FLEET_DRIVERS",
+  fleet_payroll: "PAYROLL_DRIVER",
+  fleet_fuel: "FUEL",
+  fleet_maintenance: "MAINTENANCE",
+  fleet_tires: "TIRES",
+  fleet_inventory: "INVENTORY",
+  accounts_invoices: "BILLING",
+  accounts_receipts: "BILLING_RECEIPTS",
+  accounts_ledgers: "BILLING_LEDGERS",
+  accounts_settlements: "BILLING_SETTLEMENTS",
+  credit_debit_notes: "CREDIT_DEBIT_NOTES",
+  expenses_office: "EXPENSES",
+  expenses_trip: "EXPENSES_TRIP",
+  expenses_loans: "EXPENSES_LOANS",
+  cashbook: "CASHBOOK",
+  reports_gstr1: "REPORTS_GSTR1",
+  reports_tds: "REPORTS_TDS",
+  reports_aging: "REPORTS_AGING",
+  reports_pnl: "REPORTS_PNL",
+  reports_broker: "REPORTS_BROKER",
+};
+
+function filterPermissionsByCompanyModules(perms = [], company) {
+  if (!company || !Array.isArray(company.enabledModules)) return perms;
+  return perms.filter((p) => {
+    const mod = PERMISSION_TO_COMPANY_MODULE[p];
+    if (!mod) return true;
+    return hasCompanyModule(company, mod);
+  });
+}
 
 // Default granular per-page permissions map based on role
 const ALL_GRANULAR_PERMISSIONS = [
@@ -14,6 +69,7 @@ const ALL_GRANULAR_PERMISSIONS = [
   "branches",
   "staff",
   "hr",
+  "labour",
   "bookings",
   "quotations",
   "lrs",
@@ -22,6 +78,8 @@ const ALL_GRANULAR_PERMISSIONS = [
   "trips_fastag",
   "trips_claims",
   "trips_market",
+  "eway_bill",
+  "detention",
   "fleet_vehicles",
   "fleet_compliance",
   "fleet_drivers",
@@ -34,8 +92,11 @@ const ALL_GRANULAR_PERMISSIONS = [
   "accounts_receipts",
   "accounts_ledgers",
   "accounts_settlements",
+  "credit_debit_notes",
   "expenses_office",
   "expenses_trip",
+  "expenses_loans",
+  "cashbook",
   "reports_gstr1",
   "reports_tds",
   "reports_aging",
@@ -125,10 +186,23 @@ exports.createStaffUser = async (req, res, next) => {
       });
     }
 
-    // 1. Check Plan Quota for Max Users
+    // 1. Check Plan Quota & Enabled Roles
     const company = await Company.findById(companyId);
     if (!company) {
       return res.status(404).json({ success: false, message: "Company not found." });
+    }
+
+    if (
+      req.user.role !== "SUPER_ADMIN" &&
+      ALL_STAFF_ROLES.includes(role) &&
+      Array.isArray(company.enabledRoles) &&
+      !company.enabledRoles.includes(role)
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: `Role '${role}' is not enabled for your company. Contact Super Admin to enable this role.`,
+        code: "ROLE_DISABLED",
+      });
     }
 
     const currentUserCount = await User.countDocuments({ companyId });
@@ -167,10 +241,11 @@ exports.createStaffUser = async (req, res, next) => {
       }
     }
 
-    const resolvedPermissions =
+    const rawPermissions =
       Array.isArray(permissions) && permissions.length > 0
         ? permissions
         : DEFAULT_ROLE_PERMISSIONS[role] || [];
+    const resolvedPermissions = filterPermissionsByCompanyModules(rawPermissions, company);
 
     // 4. Create User
     const newUser = await User.create({
@@ -300,7 +375,26 @@ exports.updateUser = async (req, res, next) => {
         ? { _id: req.params.id }
         : { _id: req.params.id, companyId: req.companyId };
 
-    const existingUser = await User.findOne(query).select("avatar role").lean();
+    const existingUser = await User.findOne(query).select("avatar role companyId").lean();
+
+    if (existingUser?.companyId && req.user.role !== "SUPER_ADMIN") {
+      const company = await Company.findById(existingUser.companyId).select("enabledRoles enabledModules").lean();
+      if (
+        updates.role &&
+        ALL_STAFF_ROLES.includes(updates.role) &&
+        Array.isArray(company?.enabledRoles) &&
+        !company.enabledRoles.includes(updates.role)
+      ) {
+        return res.status(403).json({
+          success: false,
+          message: `Role '${updates.role}' is not enabled for your company. Contact Super Admin.`,
+          code: "ROLE_DISABLED",
+        });
+      }
+      if (Array.isArray(updates.permissions) && company) {
+        updates.permissions = filterPermissionsByCompanyModules(updates.permissions, company);
+      }
+    }
 
     if (
       existingUser?.role === "COMPANY_ADMIN" &&

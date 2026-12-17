@@ -108,11 +108,62 @@ exports.getGstr1Report = async (req, res) => {
       };
     });
 
+    const CreditDebitNote = require("../models/CreditDebitNote");
+    const noteQuery = { companyId, status: "ISSUED" };
+    if (branchId) noteQuery.branchId = branchId;
+    if (startDate || endDate) {
+      noteQuery.noteDate = {};
+      if (startDate) noteQuery.noteDate.$gte = new Date(startDate);
+      if (endDate) {
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+        noteQuery.noteDate.$lte = end;
+      }
+    }
+    const notes = await CreditDebitNote.find(noteQuery).sort({ noteDate: -1 }).lean();
+
+    let cdnrCount = 0;
+    const cdnrRows = notes.map((n) => {
+      const sign = n.noteType === "CREDIT_NOTE" ? -1 : 1;
+      const taxable = Number(n.taxableAmount || 0);
+      const cgst = Number(n.gstDetails?.cgstAmount || 0);
+      const sgst = Number(n.gstDetails?.sgstAmount || 0);
+      const igst = Number(n.gstDetails?.igstAmount || 0);
+      const gst = Number(n.gstDetails?.totalGstAmount || 0);
+      const net = Number(n.netNoteAmount || 0);
+
+      totalTaxable += sign * taxable;
+      totalCgst += sign * cgst;
+      totalSgst += sign * sgst;
+      totalIgst += sign * igst;
+      totalGst += sign * gst;
+      totalInvoiceValue += sign * net;
+      cdnrCount += 1;
+
+      return {
+        _id: n._id,
+        noteNumber: n.noteNumber,
+        noteType: n.noteType,
+        noteDate: n.noteDate,
+        invoiceNumber: n.invoiceNumber,
+        customerName: n.customerSnapshot?.name || "Customer",
+        customerGstin: n.customerSnapshot?.gstin || "",
+        reasonCategory: n.reasonCategory,
+        taxableAmount: sign * taxable,
+        cgstAmount: sign * cgst,
+        sgstAmount: sign * sgst,
+        igstAmount: sign * igst,
+        totalGstAmount: sign * gst,
+        netNoteAmount: sign * net,
+      };
+    });
+
     res.json({
       success: true,
       data: {
         summary: {
           totalInvoices: invoices.length,
+          cdnrCount,
           totalTaxable,
           totalCgst,
           totalSgst,
@@ -125,6 +176,7 @@ exports.getGstr1Report = async (req, res) => {
           forwardChargeCount,
         },
         rows,
+        cdnrRows,
       },
     });
   } catch (error) {

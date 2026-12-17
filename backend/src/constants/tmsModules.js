@@ -13,6 +13,7 @@ const ALL_TMS_MODULES = [
   "BRANCHES",
   "STAFF",
   "PAYROLL_HR",
+  "LABOUR",
 
   // Operations & Booking
   "BOOKING",
@@ -21,6 +22,8 @@ const ALL_TMS_MODULES = [
 
   // Trips & Dispatch
   "TRIPS",
+  "EWAY_BILL",
+  "DETENTION",
   "GPS",
   "FASTAG",
   "DELIVERY",
@@ -41,9 +44,11 @@ const ALL_TMS_MODULES = [
   "BILLING_RECEIPTS",
   "BILLING_LEDGERS",
   "BILLING_SETTLEMENTS",
+  "CREDIT_DEBIT_NOTES",
   "EXPENSES",
   "EXPENSES_TRIP",
   "EXPENSES_LOANS",
+  "CASHBOOK",
 
   // Financial & Tax Reports
   "REPORTS_GSTR1",
@@ -198,8 +203,20 @@ async function syncDurationPlans(PlanModel) {
   return PlanModel.find({ isActive: true }).sort({ durationDays: 1, pricePerMonth: 1 });
 }
 
+const ALL_STAFF_ROLES = [
+  "BRANCH_MANAGER",
+  "BOOKING_OPERATOR",
+  "DISPATCHER",
+  "ACCOUNTANT",
+  "FLEET_MANAGER",
+  "INVENTORY_MANAGER",
+  "HR_MANAGER",
+  "DRIVER",
+];
+
 module.exports = {
   ALL_TMS_MODULES,
+  ALL_STAFF_ROLES,
   DEFAULT_PLAN_MODULES,
   PLAN_DURATION_DAYS,
   STANDARD_DURATION_PLANS,

@@ -75,7 +75,7 @@ exports.login = async (req, res, next) => {
 
     const user = await User.findOne({ email: email.toLowerCase().trim() })
       .select("+password")
-      .populate("companyId", "name status plan enabledModules limits trialEndsAt subscriptionEndsAt")
+      .populate("companyId", "name status plan enabledModules enabledRoles limits trialEndsAt subscriptionEndsAt")
       .populate("branchIds", "name branchCode isHeadOffice isActive");
 
     if (!user) {
@@ -104,6 +104,20 @@ exports.login = async (req, res, next) => {
       return res.status(403).json({
         success: false,
         message: "Your company subscription is suspended. Please contact platform support.",
+      });
+    }
+
+    const { ALL_STAFF_ROLES } = require("../constants/tmsModules");
+    if (
+      user.companyId &&
+      ALL_STAFF_ROLES.includes(user.role) &&
+      Array.isArray(user.companyId.enabledRoles) &&
+      !user.companyId.enabledRoles.includes(user.role)
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: `Role '${user.role}' is disabled for your company. Contact your Company Admin or Super Admin.`,
+        code: "ROLE_DISABLED",
       });
     }
 
@@ -361,7 +375,7 @@ exports.registerTenant = async (req, res, next) => {
     );
 
     const populatedOwner = await User.findById(owner._id)
-      .populate("companyId", "name status plan enabledModules limits trialEndsAt subscriptionEndsAt")
+      .populate("companyId", "name status plan enabledModules enabledRoles limits trialEndsAt subscriptionEndsAt")
       .populate("branchIds", "name branchCode isHeadOffice isActive");
 
     await logAudit({
@@ -466,7 +480,7 @@ exports.resetPassword = async (req, res, next) => {
       resetPasswordExpire: { $gt: Date.now() },
     })
       .select("+resetPasswordToken +resetPasswordExpire")
-      .populate("companyId", "name status plan enabledModules limits trialEndsAt subscriptionEndsAt")
+      .populate("companyId", "name status plan enabledModules enabledRoles limits trialEndsAt subscriptionEndsAt")
       .populate("branchIds", "name branchCode isHeadOffice isActive");
 
     if (!user) {

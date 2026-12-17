@@ -75,6 +75,8 @@ const MODULE_GROUPS = {
   "Operations & Bilty": [
     "Bookings|LR entry in seconds",
     "4-Copy QR LR/Bilty|PDF with QR",
+    "E-Way Bill & Part-B|Expiry countdown + alerts",
+    "Detention & Halting|Auto-bill to Invoice/LHA",
     "Global Tracking ID|Unique TMS 10-digit ID",
     "WhatsApp Share|Live tracking link",
     "Trip Manifests|Load and dispatch",
@@ -85,11 +87,12 @@ const MODULE_GROUPS = {
     "Rate Cards|Per party, per route",
     "e-POD Upload|Proof of delivery",
     "Public Bilty Tracking|/track by ID or LR",
-    `Staff Permissions|${TOTAL_MODULES} page toggles`,
+    `Role & Page Control|${TOTAL_MODULES} modules + Solo Owner`,
   ],
   "Fleet & Workshop": [
     "Vehicle Master|Trucks and documents",
     "Vehicle Loans & EMIs|Schedule + Email alerts",
+    "Labour & Hamal|No-login haziri & payouts",
     "Driver Running Khata|Advance & cash ledger",
     "Traffic E-Challans|Pending fine tracker",
     "Fuel KM/L|Mileage per truck",
@@ -103,15 +106,17 @@ const MODULE_GROUPS = {
     "Market Vehicle Hire|Broker loads & LHA",
   ],
   "GST Billing & Tax": [
+    "GST E-Invoice (IRN/QR)|NIC IRN + QR on Tax Bill",
+    "Credit & Debit Notes|GSTR-1 CDNR & Ledger sync",
+    "Branch Daily Cashbook|Galla cash-in-hand register",
     "Company Net P&L|Overall profit & EMIs",
     "Party Credit Control|Auto limit & aging block",
-    "Detention Billing|Halting auto-invoicing",
+    "Tally & Marg XML|1-click voucher export",
     "Forward 12% Invoices|GST freight bills",
     "RCM 5% Invoices|Reverse charge",
     "GSTR-1 Export|Filing ready",
     "Money Receipts|Payment records",
     "Section 194C TDS|Deduction tracking",
-    "TBB & To-Pay Control|No leakage",
     "30/60/90 Aging|Overdue alerts",
     "Party Ledgers|Statements",
     "Office Expenses|Separate from trips",
@@ -329,19 +334,17 @@ export default function PublicLandingPage() {
       </header>
 
       <div className="tick" aria-hidden="true">
-        <div>
-          <span>Jaipur → Mumbai</span>
-          <span>Delhi → Kolkata</span>
-          <span>Ahmedabad → Pune</span>
-          <span>Indore → Hyderabad</span>
-          <span>Surat → Bengaluru</span>
-          <span>Ludhiana → Jaipur</span>
-          <span>Jaipur → Mumbai</span>
-          <span>Delhi → Kolkata</span>
-          <span>Ahmedabad → Pune</span>
-          <span>Indore → Hyderabad</span>
-          <span>Surat → Bengaluru</span>
-          <span>Ludhiana → Jaipur</span>
+        <div className="tick-track">
+          {[0, 1, 2, 3].map((copy) => (
+            <div key={copy} className="tick-group">
+              <span>Jaipur → Mumbai</span>
+              <span>Delhi → Kolkata</span>
+              <span>Ahmedabad → Pune</span>
+              <span>Indore → Hyderabad</span>
+              <span>Surat → Bengaluru</span>
+              <span>Ludhiana → Jaipur</span>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -566,10 +569,11 @@ export default function PublicLandingPage() {
                 ₹0<small>No credit card required</small>
               </div>
               <ul>
-                <li>14 Days Full Access</li>
-                <li>All {TOTAL_MODULES} Modules Unlocked</li>
+                <li>14 Days Validity</li>
+                <li>All {TOTAL_MODULES} Modules (Custom Assigned)</li>
+                <li>Custom Staff Roles / Solo Owner Mode</li>
                 <li>Up to 20 Branches &amp; 100 Users</li>
-                <li>1-Click Sample Demo Data</li>
+                <li>All 5 Portals + Tally/Marg XML + Live KYC</li>
               </ul>
               <Link className="btn bo" href="/register?plan=TRIAL">
                 Start Free Trial
@@ -582,9 +586,10 @@ export default function PublicLandingPage() {
               </div>
               <ul>
                 <li>90 Days Validity</li>
-                <li>Custom Assigned Features</li>
-                <li>All 5 Role Portals Supported</li>
-                <li>Live GST, DL, RC &amp; Bank KYC</li>
+                <li>All {TOTAL_MODULES} Modules (Custom Assigned)</li>
+                <li>Custom Staff Roles / Solo Owner Mode</li>
+                <li>Up to 20 Branches &amp; 100 Users</li>
+                <li>All 5 Portals + Tally/Marg XML + Live KYC</li>
               </ul>
               <Link className="btn bo" href="/register?plan=3_MONTHS">
                 Choose 3 Months
@@ -597,10 +602,11 @@ export default function PublicLandingPage() {
                 ₹15,999<small style={{ color: "#94a3b8" }}>/ 6 months + 18% GST</small>
               </div>
               <ul>
-                <li>180 Days Validity (Save ₹2,000)</li>
-                <li>Custom Assigned Features</li>
-                <li>All 5 Role Portals Supported</li>
-                <li>Priority Support &amp; Updates</li>
+                <li>180 Days Validity</li>
+                <li>All {TOTAL_MODULES} Modules (Custom Assigned)</li>
+                <li>Custom Staff Roles / Solo Owner Mode</li>
+                <li>Up to 20 Branches &amp; 100 Users</li>
+                <li>All 5 Portals + Tally/Marg XML + Live KYC</li>
               </ul>
               <Link className="btn bp" href="/register?plan=6_MONTHS">
                 Choose 6 Months
@@ -612,10 +618,11 @@ export default function PublicLandingPage() {
                 ₹28,999<small>/ 1 year + 18% GST</small>
               </div>
               <ul>
-                <li>365 Days Validity (Best Value)</li>
-                <li>Custom Assigned Features</li>
-                <li>All 5 Role Portals Supported</li>
-                <li>Dedicated Account Manager</li>
+                <li>365 Days Validity</li>
+                <li>All {TOTAL_MODULES} Modules (Custom Assigned)</li>
+                <li>Custom Staff Roles / Solo Owner Mode</li>
+                <li>Up to 20 Branches &amp; 100 Users</li>
+                <li>All 5 Portals + Tally/Marg XML + Live KYC</li>
               </ul>
               <Link className="btn bo" href="/register?plan=12_MONTHS">
                 Choose 12 Months

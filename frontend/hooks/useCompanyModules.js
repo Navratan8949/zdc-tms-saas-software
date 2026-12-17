@@ -29,6 +29,8 @@ export function useCompanyModules() {
     hasLR: hasModule("LR"),
     hasQuotation: hasModule("QUOTATION"),
     hasTrips: hasModule("TRIPS"),
+    hasEwayBill: hasModule("EWAY_BILL"),
+    hasDetention: hasModule("DETENTION"),
     hasDelivery: hasModule("DELIVERY"),
     hasGPS: hasModule("GPS"),
 
@@ -42,6 +44,7 @@ export function useCompanyModules() {
     hasTires: hasModule("TIRES"),
     hasInventory: hasModule("INVENTORY"),
     hasPayrollHR: hasModule("PAYROLL_HR") || hasModule("PAYROLL"),
+    hasLabour: hasModule("LABOUR"),
     hasPayrollDriver: hasModule("PAYROLL_DRIVER") || hasModule("PAYROLL"),
     hasPayroll:
       hasModule("PAYROLL") ||
@@ -54,10 +57,12 @@ export function useCompanyModules() {
       hasModule("BILLING_RECEIPTS") ||
       hasModule("BILLING_LEDGERS") ||
       hasModule("BILLING_SETTLEMENTS"),
+    hasCreditDebitNotes: hasModule("CREDIT_DEBIT_NOTES"),
     hasExpenses:
       hasModule("EXPENSES") ||
       hasModule("EXPENSES_TRIP") ||
       hasModule("EXPENSES_LOANS"),
+    hasCashbook: hasModule("CASHBOOK"),
     hasFastag: hasModule("FASTAG"),
     hasReports:
       hasModule("REPORTS") ||

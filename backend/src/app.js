@@ -118,6 +118,27 @@ app.use("/api/v1/notifications", require("./routes/notification.routes"));
 // Smart Global Search (Cmd+K)
 app.use("/api/v1/search", require("./routes/search.routes"));
 
+// Labour & Hamal Workers (Non-Login Daily/Monthly Wage Staff)
+app.use("/api/v1/labour", require("./routes/labour.routes"));
+
+// E-Way Bill Validity & Part-B Radar
+app.use("/api/v1/eway-bills", require("./routes/ewayBill.routes"));
+
+// Detention / Halting & Demurrage Tracker
+app.use("/api/v1/detention", require("./routes/detention.routes"));
+
+// GST Credit & Debit Notes
+app.use("/api/v1/notes", require("./routes/creditDebitNote.routes"));
+
+// Branch Daily Cashbook (Galla / Cash-in-Hand)
+app.use("/api/v1/cashbook", require("./routes/cashbook.routes"));
+
+// GST Credit & Debit Notes
+app.use("/api/v1/notes", require("./routes/creditDebitNote.routes"));
+
+// Branch Daily Cashbook (Galla / Cash-in-Hand)
+app.use("/api/v1/cashbook", require("./routes/cashbook.routes"));
+
 // GPS Telematics & FASTag Electronic Toll Engine
 app.use("/api/v1/telematics", require("./routes/telematics.routes"));
 app.use("/api/v1/fastag", require("./routes/fastag.routes"));

@@ -95,6 +95,20 @@ const lorryReceiptSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    eWayBillPartBVehicle: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      default: "",
+    },
+    eWayBillPartBUpdatedAt: {
+      type: Date,
+      default: null,
+    },
+    eWayBillExtendedCount: {
+      type: Number,
+      default: 0,
+    },
     consignorInvoiceNumber: {
       type: String,
       trim: true,

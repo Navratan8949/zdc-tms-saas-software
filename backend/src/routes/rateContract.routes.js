@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const isAuthenticated = require("../middleware/auth");
+const { requireCompanyModule } = require("../middleware/tenant");
 const {
   getRateContracts,
   getRateContractById,
@@ -12,12 +13,12 @@ const {
 
 router.use(isAuthenticated);
 
-router.route("/").get(getRateContracts).post(createRateContract);
+router.route("/").get(getRateContracts).post(requireCompanyModule("MASTERS_CONTRACTS"), createRateContract);
 router.post("/calculate", calculateFreightRate);
 router
   .route("/:id")
   .get(getRateContractById)
-  .put(updateRateContract)
-  .delete(deleteRateContract);
+  .put(requireCompanyModule("MASTERS_CONTRACTS"), updateRateContract)
+  .delete(requireCompanyModule("MASTERS_CONTRACTS"), deleteRateContract);
 
 module.exports = router;

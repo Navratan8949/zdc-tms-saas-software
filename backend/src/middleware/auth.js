@@ -26,7 +26,7 @@ const isAuthenticated = async (req, res, next) => {
     const decoded = jwt.verify(token, jwtSecret);
 
     const user = await User.findById(decoded.id)
-      .populate("companyId", "name status plan enabledModules limits trialEndsAt subscriptionEndsAt")
+      .populate("companyId", "name status plan enabledModules enabledRoles limits trialEndsAt subscriptionEndsAt")
       .populate("branchIds", "name branchCode isHeadOffice isActive");
 
     if (!user) {
@@ -50,6 +50,19 @@ const isAuthenticated = async (req, res, next) => {
           success: false,
           message:
             "Company account is suspended. Please contact platform support.",
+        });
+      }
+
+      const { ALL_STAFF_ROLES } = require("../constants/tmsModules");
+      if (
+        ALL_STAFF_ROLES.includes(user.role) &&
+        Array.isArray(user.companyId.enabledRoles) &&
+        !user.companyId.enabledRoles.includes(user.role)
+      ) {
+        return res.status(403).json({
+          success: false,
+          message: `Role '${user.role}' is disabled for your company. Contact your Company Admin or Super Admin.`,
+          code: "ROLE_DISABLED",
         });
       }
 

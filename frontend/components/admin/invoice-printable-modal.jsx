@@ -3,6 +3,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Printer, Download, Loader2, MessageCircle } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 
 function buildInvoiceWhatsAppUrl(inv, companyName) {
   if (!inv) return "#";
@@ -283,6 +284,34 @@ export function InvoicePrintableModal({
                   </div>
                 </div>
               </div>
+
+              {/* GST E-Invoice IRN & Signed QR Block */}
+              {printInvoiceData.eInvoice?.status === "GENERATED" && printInvoiceData.eInvoice?.irn && (
+                <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 flex items-center justify-between gap-4">
+                  <div className="space-y-1 text-[10px]">
+                    <p className="font-black uppercase tracking-wider text-indigo-800">
+                      GST E-INVOICE (NIC IRN VERIFIED)
+                    </p>
+                    <p className="font-mono text-slate-800 break-all">
+                      <strong>IRN:</strong> {printInvoiceData.eInvoice.irn}
+                    </p>
+                    <p className="font-mono text-slate-600">
+                      <strong>Ack No:</strong> {printInvoiceData.eInvoice.ackNo || "-"} &bull;{" "}
+                      <strong>Ack Date:</strong>{" "}
+                      {printInvoiceData.eInvoice.ackDate
+                        ? new Date(printInvoiceData.eInvoice.ackDate).toLocaleString("en-IN")
+                        : "-"}
+                    </p>
+                  </div>
+                  <div className="shrink-0 rounded-lg bg-white p-1.5 border border-indigo-200">
+                    <QRCodeSVG
+                      value={printInvoiceData.eInvoice.qrPayload || printInvoiceData.eInvoice.irn}
+                      size={74}
+                      level="M"
+                    />
+                  </div>
+                </div>
+              )}
 
               {/* Signatures */}
               <div className="pt-6 flex justify-between border-t border-slate-300">
